@@ -94,13 +94,18 @@ function empujarArboles(p, r, y) {
     const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), m = q.r + r; if (d < m && d > 1e-4) { p.x = q.x + dx / d * m; p.z = q.z + dz / d * m; }
   }
 }
-/* los habitantes ocupan su sitio: Hikari los rodea (nunca los empuja a ellos) con una corrección corta por subpaso */
+/* los habitantes y los animales tranquilos ocupan su sitio: Hikari los rodea con una corrección corta por subpaso */
 const GENTE_COL = { radio: .3, maxCorreccion: .06, alto: 1.8 };
 function empujarGente(p, r, y) {
   for (const id in Sis.npcs) {
     const n = Sis.npcs[id]; if (!n.g.visible || (Sis.ST.ausentes && Sis.ST.ausentes[id])) continue;
     const q = n.g.position; if (Math.abs(q.y - y) > GENTE_COL.alto) continue;
     const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), m = GENTE_COL.radio + r;
+    if (d < m && d > 1e-4) { const k = Math.min(m - d, GENTE_COL.maxCorreccion) / d; p.x += dx * k; p.z += dz * k; }
+  }
+  if (typeof Fauna !== 'undefined' && Fauna.lista) for (const a of Fauna.lista) {
+    if (!a.g || !a.g.visible || a.estado === 'embestir' || a.estado === 'atacar' || Math.abs(a.y - y) > GENTE_COL.alto) continue;
+    const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz), m = Math.min(.55, a.E.r * a.esc * .55) + r;
     if (d < m && d > 1e-4) { const k = Math.min(m - d, GENTE_COL.maxCorreccion) / d; p.x += dx * k; p.z += dz * k; }
   }
 }
@@ -273,7 +278,7 @@ function tick(dtReal) {
   Haz.actualizar(d, J, !!KEY.Mouse2 && !G.hazBloq && J.vivo && !UI.dlg && !J.nada && !J.atq && !J.guardia && !(J.derribo > 0) && J.rodando === 0 && !J.canaliza && !J.trepa && !J.aupa);
   // animación
   const arma = Sis.arma();
-  Hikari.equipar(S.eq.arma || null, S.eq.mascara); const mt = ITEMS[S.eq.manto]; if (mt && Hikari.capa) Hikari.capa.mesh.material.color.setHex(mt.tint);
+  Hikari.equipar(S.eq.arma || null, S.eq.mascara, S.eq.aspectoManto || S.eq.manto || 'manto_alba');
   Hikari.mover(J.x, J.y, J.z, J.yaw, d);
   Hikari.animar(d, { vel: J.vel, suelo: J.suelo && !J.nada, agachado: J.agachado, giro: J.giro, vy: J.vy, planeo: J.planeo, nada: J.nada, nadoRapido: J.nadoRapido, recoger: J.recoger, acariciar: J.acariciar, herido: J.herido, pulso: J.pulsoT, rodando: J.rodando > 0 ? J.rodando : 0, combate: J.combate, armado: !!arma,
     golpe: J.atq ? J.atq.g : null, fGolpe: J.atq ? J.atq.f : 0, carga: Sis.cargado() ? Math.min(1, J.cargando / COMBATE.carga.min) : 0, cargaG: Armas.ficha(S.eq.arma).cargado,

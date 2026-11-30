@@ -196,8 +196,17 @@ const Piloto = (() => {
   }
   function diario() {
     const s = estado();
-    const notas = s.notas.map(n => '<div class="dia"><h4>' + n.titulo + '</h4><p>' + n.texto.replace(/\n/g, '<br>') + '</p></div>').join('');
-    return (notas || '<div class="md">Lo que descubras quedará aquí, con su procedencia.</div>') + (s.dialogo ? '<div class="dia"><h4>Conversación pendiente</h4><p>Al continuar volverás a la intervención que estabas leyendo.</p></div>' : '');
+    const dia = (titulo, texto) => '<div class="dia"><h4>' + titulo + '</h4><p>' + texto.replace(/\n/g, '<br>') + '</p></div>';
+    let notas = s.notas.map(n => dia(n.titulo, n.texto)).join('');
+    if (Sis.don('arena')) notas += dia('Copia conservada · Esquema de Duna', GUION.guardianes.arena.esquema);
+    for (const g of Object.values(GUION.guardianes).filter(g => Sis.don(g.id))) {
+      notas += dia(g.nombre + ' · ' + g.oficio, g.frase + '\n' + g.despedida + '\n' + g.don.nom + ': ' + g.don.txt);
+    }
+    GUION.murales.forEach((m, k) => {
+      if (Sis.ST.murales[k]) notas += dia(m[0], m[1]);
+      if (Sis.ST.ocultos[k]) notas += dia(m[0] + ' · lo que calla', GUION.muralesOcultos[k]);
+    });
+    return (notas || '<div class="md">Lo que descubras quedará aquí, con su procedencia.</div>') + (s.dialogo ? dia('Conversación pendiente', 'Al continuar volverás a la intervención que estabas leyendo.') : '');
   }
   return { iniciar, reanudar, actualizar, interactuable, conversar, completar, nota, prologoFin, pista, diario, encuadrar, reintentarHuida, sincronizar, alCaminar, aprender, get estado() { return estado(); } };
 })();

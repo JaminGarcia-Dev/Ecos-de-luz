@@ -39,6 +39,20 @@ const ARMAS = {
     cargado: { de: [115, 4], giro: 220, dur: .6, t: [.22, .44, .7], mult: 2.2, alc: 1.3, peso: 2, avance: 3.4, ang: .35 },
     esquiva: { de: [30, -50], a: [-35, 72], dur: .42, t: [.14, .36, .6], mult: 1.35, peso: 1, avance: 1.2, ang: .4 }
   },
+  katana_veloz: {
+    agarre: 'una', pivote: [-.12, .9, .02], radio: [.28, .36], izq: -.1, estela: 0xb8f4ff, hoja: [.28, .58],
+    funda: { hueso: 'cadera', pos: [.12, 0, .12], rot: [-1.87, 0, -.22] },
+    listo: { mano: [-.17, .76, .18], dir: [-14, 30] }, guardia: { mano: [-.04, .86, .24], dir: [-16, 68] },
+    combo: [
+      { de: [65, 48], a: [-60, -25], dur: .28, t: [.22, .45, .6], mult: 1, peso: 1, avance: .35 },
+      { de: [-70, 4], a: [75, -4], dur: .3, t: [.22, .45, .6], mult: 1, peso: 1, avance: .35 },
+      { de: [25, -48], a: [-20, 70], dur: .32, t: [.24, .46, .62], mult: 1.1, peso: 1, avance: .4 },
+      { de: [-65, 55], a: [55, -30], dur: .38, t: [.25, .48, .64], mult: 1.4, peso: 1, avance: .6 }
+    ],
+    cargado: { de: [75, 45], a: [-65, -25], dur: .32, t: [.22, .45, .62], mult: 1.3, peso: 1, avance: .6,
+      segundo: { de: [-75, 20], a: [65, -10], dur: .34, t: [.2, .44, .62], mult: 1.5, peso: 1, avance: .7 } },
+    esquiva: { de: [25, -45], a: [-30, 65], dur: .3, t: [.14, .36, .58], mult: 1.3, peso: 1, avance: .9 }
+  },
   naginata: {   // larga, a dos manos: estocada, barrido amplio y golpe por encima de la cabeza; cargado: remolino
     agarre: 'dos', pivote: [-.13, .7, 0], radio: [.1, .14], izq: .3, estela: 0xa8d8ff, hoja: [1.22, 1.52],
     funda: { hueso: 'pecho', pos: [.2, -.5, -.13], rot: [0, 0, .3] },
@@ -202,14 +216,14 @@ const Armas = (() => {
     Fo.torno([[0, y - grosor / 2], [r, y - grosor / 2], [r, y - grosor / 2], [r, y + grosor / 2], [r, y + grosor / 2], [0, y + grosor / 2]], 18, hierro, MAT.hierro, { sx: .82 });
     Fo.torno([[r * .98, y - grosor * .6], [r * 1.05, y - grosor * .6], [r * 1.05, y + grosor * .6], [r * .98, y + grosor * .6]], 18, oro, MAT.oro, { sx: .82 });
   }
-  function katana(conHoja) {
-    const Fo = new Forja(), acero = L(0xc9d2dc), filo = L(0xeef8ff), oro = L(0xd9a441), hierro = L(0x2a2c38);
+  function katana(conHoja, fria) {
+    const Fo = new Forja(), acero = L(fria ? 0x9dcbdc : 0xc9d2dc), filo = L(fria ? 0xb8f4ff : 0xeef8ff), oro = L(fria ? 0x80b8cf : 0xd9a441), hierro = L(0x2a2c38);
     if (conHoja) Fo.hoja(.045, .6, .026, .021, .0065, .022, .1, acero, filo, .7);
     Fo.torno([[.0, .028], [.011, .028], [.011, .028], [.012, .052], [.012, .052], [0, .052]], 8, oro, MAT.oro, { sz: 1.3 });   // habaki
     guarda(Fo, .02, .034, .006, hierro, oro);
     mango(Fo, .014, -.17, .0125, L(0x1d1d3a), L(0xe8e2d4));
     Fo.torno([[0, -.186], [.012, -.186], [.0135, -.17], [.0135, -.17], [0, -.17]], 10, oro, MAT.oro, { sx: .85 });  // kashira
-    return Fo.malla();
+    const m = Fo.malla(); if (fria) m.scale.set(.9, .9, .9); return m;
   }
   function odachi(conHoja) {
     const Fo = new Forja(), acero = L(0xd4d8dc), filo = L(0xfff2d8), oro = L(0xe0a83a), hierro = L(0x3a2a1a);
@@ -234,7 +248,7 @@ const Armas = (() => {
   }
   /* modelo en la mano: empuñadura en el origen y la hoja hacia +Y (filo hacia +Z) */
   function modelo(id) {
-    if (id === 'katana') return katana(true);
+    if (id === 'katana' || id === 'katana_veloz') return katana(true, id === 'katana_veloz');
     if (id === 'odachi') return odachi(true);
     if (id === 'naginata') return naginata(false);
     // el arco se arma con +Y arriba y +Z al frente; aquí la punta del arma es +Y: se gira para que los brazos del arco queden de lado
@@ -247,13 +261,13 @@ const Armas = (() => {
   function funda(id) {
     const gr = new THREE.Group();
     if (id === 'naginata') { const m = naginata(true); m.name = 'todo'; gr.add(m); return gr; }
-    const lar = id === 'odachi' ? .86 : .64, curva = id === 'odachi' ? .03 : .022, col = L(id === 'odachi' ? 0x3a1a22 : 0x1d1d3a), oro = L(0xd9a441);
+    const lar = id === 'odachi' ? .86 : .64, curva = id === 'odachi' ? .03 : .022, col = L(id === 'odachi' ? 0x3a1a22 : id === 'katana_veloz' ? 0x24465c : 0x1d1d3a), oro = L(0xd9a441);
     const Fo = new Forja(), y0 = .028, dz = y => -curva * ((y - y0) / lar) ** 2, perfil = [[0, y0, oro], [.017, y0, oro], [.017, y0 + .018, oro], [.016, y0 + .02, col]];
     for (let k = 1; k < 8; k++) perfil.push([.016 - k * .0004, y0 + lar * k / 8, col]);
     perfil.push([.0125, y0 + lar - .02, col], [.0135, y0 + lar - .018, oro], [.0125, y0 + lar + .012, oro], [0, y0 + lar + .014, oro]);
     Fo.torno(perfil, 12, col, MAT.laca, { sx: .55, sz: 1.05, dz });
-    const saya = Fo.malla(); saya.name = 'saya'; gr.add(saya);
-    const m = id === 'odachi' ? odachi(false) : katana(false); m.name = 'mango'; gr.add(m);
+    const saya = Fo.malla(); saya.name = 'saya'; if (id === 'katana_veloz') saya.scale.set(.9, .9, .9); gr.add(saya);
+    const m = id === 'odachi' ? odachi(false) : katana(false, id === 'katana_veloz'); m.name = 'mango'; gr.add(m);
     return gr;
   }
 

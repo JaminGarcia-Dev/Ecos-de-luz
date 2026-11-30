@@ -175,8 +175,8 @@ const Jefes = (() => {
       const vivos = B.M.debiles.filter(w => !w.roto);
       if (vivos.length) { B.osc = Math.min(B.oscMax * .66, B.osc + 4 * vivos.length * dt); if (Math.random() < dt * 6) { const p = pick(vivos).mesh.getWorldPosition(_v); FX.emit(p.x, p.y, p.z, rnd(-.5, .5), rnd(.5, 1.5), rnd(-.5, .5), 1, .3, 0x9dff7a, .9); } }
     }
+    if (id === 'escarcha' || id === 'marea') B.expuesto = Math.max(0, B.expuesto - dt);
     if (id === 'escarcha') {
-      B.expuesto = Math.max(0, B.expuesto - dt);
       if (B.fase >= 2) {
         B.vt += dt;
         if (B.ventisca > 0) {
@@ -185,7 +185,7 @@ const Jefes = (() => {
           if (B.ventisca <= 0) { B.vt = 0; UI.aviso('La ventisca amaina', 'conteo'); }
         } else if (B.vt > 20) { B.ventisca = 12; UI.aviso('¡Ventisca! Enciende una fogata (haz, pulso o mantén E) y quédate cerca', 'error'); Sonido.sfx('alerta'); }
       }
-      if (B.fase >= 3 && B.armadura <= 0) { B.tArm -= dt; if (B.tArm <= 0) { B.armadura = 90; UI.aviso('Se cubre de cristal: rómpelo cuerpo a cuerpo', 'error'); } }
+      if (B.fase >= 3 && B.armadura <= 0) { B.tArm -= dt; if (B.tArm <= 0) { B.armadura = 90; UI.aviso('Se cubre de cristal: rompe su coraza con tus ataques', 'error'); } }
       B.M.armadura.visible = B.armadura > 0;
     }
     if (id === 'marea' && B.fase >= 3) {
@@ -200,15 +200,15 @@ const Jefes = (() => {
   }
 
   /* ---------- daño, puntos débiles y estados ---------- */
-  function dañar(B, cant, fuente) {
+  function dañar(B, cant, fuente, op) {
     if (B.estado !== 'combate' && B.estado !== 'aturdido' && B.estado !== 'tambaleo') return 0;
     const at = B.estado === 'aturdido', debil = fuente === 'debil';
     let mult = B.multT > 0 ? B.multV : 1;
     if (at) mult *= 1.5;
-    if (B.id === 'marea' && B.fase === 2 && !at && !debil) mult = 0;
+    if (B.id === 'marea' && B.fase === 2 && !at && !debil && B.expuesto <= 0) mult = 0;
     if (B.id === 'escarcha' && B.armadura > 0 && !at) {
-      if (fuente === 'melee') { B.armadura -= cant; if (B.armadura <= 0) { B.tArm = 16; B.M.armadura.visible = false; Sonido.sfx('cristal'); FX.rafaga(B.x, B.A.y + B.D.alto * .55, B.z, 40, 6, 1, .35, 0xe8f8ff); UI.aviso('¡Armadura de cristal rota!', 'conteo'); } }
-      mult *= fuente === 'melee' ? .25 : 0;
+      if (fuente === 'melee' || fuente === 'pulso') { B.armadura -= cant * (op && (op.romper || op.peso >= 3) ? 1.5 : 1); if (B.armadura <= 0) { B.tArm = 16; B.M.armadura.visible = false; Sonido.sfx('cristal'); FX.rafaga(B.x, B.A.y + B.D.alto * .55, B.z, 40, 6, 1, .35, 0xe8f8ff); UI.aviso('¡Armadura de cristal rota!', 'conteo'); } }
+      mult *= (fuente === 'melee' || fuente === 'pulso') ? .25 : 0;
     }
     if (B.id === 'cerezo' && !at && B.M.debiles.some(w => w.tipo === 'hojas' && !w.roto)) mult *= .7;
     const v = cant * mult;
@@ -268,7 +268,7 @@ const Jefes = (() => {
   function aturdir(B, s) {
     if (!FIGHT[B.estado] || B.estado === 'fase') return;
     DirectorCombate.interrumpido(B); limpiarDecals(B); limpiarTemp(B); B.atq = null; B.yaw += B.spin; B.spin = 0; B.estado = 'aturdido'; B.t = 0; B.dur = s;
-    if (!B.avisoAt) { B.avisoAt = 1; UI.aviso('¡Aturdido! Apunta el haz de luz a su núcleo ({haz})', 'mision'); }
+    if (!B.avisoAt) { B.avisoAt = 1; UI.aviso('¡Aturdido! Su núcleo queda expuesto: ataca con {atacar}', 'mision'); }
     Sonido.sfx('cristal'); Mando.vibrar(.6, .9, 300);
   }
   function subirFase(B, nf) {
@@ -407,12 +407,12 @@ const Jefes = (() => {
   function golpear(J, alc, ang, dmg, o) {
     const B = activo; if (!B || (B.estado !== 'combate' && B.estado !== 'aturdido' && B.estado !== 'tambaleo')) return 0;
     const peso = (o && o.peso) || 1;
-    const ox = J.x, oy = J.y + 1, oz = J.z; let mejor = null, md = 1e9; B.M.root.updateMatrixWorld(true);
-    for (const w of B.M.debiles) { if (w.roto) continue; const p = w.mesh.getWorldPosition(_v), d = Math.hypot(p.x - ox, p.y - oy, p.z - oz); if (d > alc + w.r + 1.3) continue; if (d > 1.5 && Math.abs(angDif(J.yaw, Math.atan2(p.x - ox, p.z - oz))) > ang + .5) continue; if (d < md) { md = d; mejor = w; } }
+    const ox = J.x, oy = J === Sis.J ? J.y + 1 : J.y, oz = J.z; let mejor = null, md = 1e9; B.M.root.updateMatrixWorld(true);
+    for (const w of B.M.debiles) { if (w.roto || (w.tipo === 'nucleo' && (B.estado === 'aturdido' || B.expuesto <= 0))) continue; const p = w.mesh.getWorldPosition(_v), d = Math.hypot(p.x - ox, p.y - oy, p.z - oz); if (d > alc + w.r + 1.3) continue; if (d > 1.5 && Math.abs(angDif(J.yaw, Math.atan2(p.x - ox, p.z - oz))) > ang + .5) continue; if (d < md) { md = d; mejor = w; } }
     let hit = 0;
     let px = 0, py = 0, pz = 0;
-    if (mejor && dañarDebil(B, mejor, dmg, 'melee')) { hit = 1; dañar(B, dmg * .5, 'debil'); mejor.mesh.getWorldPosition(_v); px = _v.x; py = _v.y; pz = _v.z; }
-    else { const d = Math.hypot(B.x - ox, B.z - oz); if (d < alc + B.rad + .4 && (d < B.rad + 1 || Math.abs(angDif(J.yaw, Math.atan2(B.x - ox, B.z - oz))) < ang + .4)) { dañar(B, dmg, 'melee'); hit = 1; const l = d || 1; px = B.x - (B.x - ox) / l * B.rad; py = oy + .3; pz = B.z - (B.z - oz) / l * B.rad; } }
+    if (mejor && dañarDebil(B, mejor, dmg, 'melee')) { hit = 1; dañar(B, dmg * .5, 'debil', o); mejor.mesh.getWorldPosition(_v); px = _v.x; py = _v.y; pz = _v.z; }
+    else { const d = Math.hypot(B.x - ox, B.z - oz); if (d < alc + B.rad + .4 && (d < B.rad + 1 || Math.abs(angDif(J.yaw, Math.atan2(B.x - ox, B.z - oz))) < ang + .4)) { dañar(B, dmg, 'melee', o); hit = 1; const l = d || 1; px = B.x - (B.x - ox) / l * B.rad; py = oy + .3; pz = B.z - (B.z - oz) / l * B.rad; } }
     if (hit) {
       Mando.vibrar(.5, .3, 90); Golems.golpe(B, B.x - ox, B.z - oz, peso, px, py, pz);
       if (peso >= 3 && B.atq && B.atq.fase === 'tele' && B.atq.A.int) { tambalear(B, EQUILIBRIO.tambaleo.pesado); UI.aviso('¡Golpe pesado! Interrumpes su ataque', 'conteo'); }

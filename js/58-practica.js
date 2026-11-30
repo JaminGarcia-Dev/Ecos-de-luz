@@ -17,7 +17,7 @@ const Practica = (() => {
     if (!activa) return;
     Duelo.detener(); nivel = siguiente; resultado = ''; tiempo = paradas = 0;
     Sis.nueva(); const S = Sis.ST, C = PRACTICA.centro;
-    S.nivel = nivel; S.inv = { katana: 1, ...(nivel >= 5 ? { naginata: 1 } : {}), ...(nivel >= 10 ? { odachi: 1 } : {}) };
+    S.nivel = nivel; S.inv = { katana: 1, ...(nivel >= 5 ? { naginata: 1 } : {}), ...(nivel >= 10 ? { odachi: 1, katana_veloz: 1 } : {}) };
     const mejoras = nivel >= 10 ? 3 : nivel >= 5 ? 1 : 0; S.mejoras = { vida: mejoras, capa: mejoras, manto: mejoras }; S.mis = {}; S.seg = null;
     ProgresionEnemiga.registrar(S); Sis.equipar('katana'); S.hp = Sis.hpMax(); S.luz = Sis.luzMax();
     if (S.inicio) Object.assign(S.inicio, { prologo: true, nombre: true, hinode: true, momo: true, tsuru: true, hoja: true, rumbo: true, fin: true });

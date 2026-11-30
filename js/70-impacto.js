@@ -43,7 +43,7 @@ const Impacto = (() => {
       if (typeof DueloLuna !== 'undefined') aplica.push([DueloLuna, { peso, contra: op.contra, romper: op.romper }]);
     }
     for (const [M, p] of aplica) { if (toc.has(M)) continue; if (M.golpear(o, alc, ang, dmg, p)) { toc.add(M); n++; } }
-    if (!Practica.activa && !toc.has(Jefes) && Jefes.golpear(o, alc, ang, dmg, { peso, contra: op.contra })) {
+    if (!Practica.activa && !toc.has(Jefes) && Jefes.golpear(o, alc, ang, dmg, { peso, contra: op.contra, romper: op.romper })) {
       toc.add(Jefes); n++; const B = Jefes.activo; if (al) al(lerp(o.x, B.x, .5), o.y + 1.2, lerp(o.z, B.z, .5));
     }
     return n;

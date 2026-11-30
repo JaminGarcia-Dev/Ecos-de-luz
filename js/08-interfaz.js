@@ -74,21 +74,23 @@ const UI = (() => {
   }
   /* los rótulos se encolan: si hay uno en pantalla, el siguiente espera a que termine (título, región y lugar no se pisan) */
   function banner(tit, sub, ic, tipo) {
-    if (colaRot.some(r => r[0] === tit) || colaRot.length >= ROTULO.cola) return;
+    const clave = tit + '|' + (sub || '');
+    if (bActual === clave || colaRot.some(r => (r[0] + '|' + (r[1] || '')) === clave) || colaRot.length >= ROTULO.cola) return;
     colaRot.push([tit, sub, ic, tipo]); if (performance.now() >= tRotFin) siguienteRotulo();
   }
   function siguienteRotulo() {
-    // durante una cinemática los rótulos esperan (sin perderse) a que termine
-    if (enCine && colaRot.length) { tRotFin = performance.now() + 300; setTimeout(siguienteRotulo, 300); return; }
-    const r = colaRot.shift(); if (!r) return; const [tit, sub, ic, tipo] = r, b = $('banner');
+    // durante una cinemática o pausa los rótulos esperan (sin perderse) a que termine
+    if ((enCine || U_.pausado) && colaRot.length) { tRotFin = performance.now() + 300; setTimeout(siguienteRotulo, 300); return; }
+    const r = colaRot.shift(); if (!r) { bActual = ''; return; } const [tit, sub, ic, tipo] = r, b = $('banner');
+    bActual = tit + '|' + (sub || '');
     // la animación se reinicia quitando la clase y poniéndola en el fotograma siguiente (leer offsetWidth obligaba a
     // recalcular toda la página en el mismo fotograma: hasta 25 ms)
     b.className = ''; $('banKj').innerHTML = ic ? Iconos.svg(ic) : ''; $('banTit').textContent = teclas(tit); $('banSub').textContent = teclas(sub) || '';
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!enCine) b.className = 'on ' + (tipo || ''); }));
     const ms = (ROTULO.dura + ROTULO.hueco) * 1000; tRotFin = performance.now() + ms; setTimeout(siguienteRotulo, ms);
   }
-  /* ¿hay algo en pantalla que no conviene tapar? (rótulo, diálogo o fundido); los ecos esperan a que no lo haya */
-  function ocupada() { return performance.now() < tRotFin || colaRot.length > 0 || !!U_.dlg || performance.now() < tFundidoFin || +$('fundido').style.opacity > .05; }
+  /* ¿hay algo en pantalla que no conviene tapar? (rótulo activo, diálogo o fundido); los ecos esperan a que no lo haya */
+  function ocupada() { return performance.now() < tRotFin || (!enCine && colaRot.length > 0) || !!U_.dlg || performance.now() < tFundidoFin || +$('fundido').style.opacity > .05; }
   function item(nom, n, ic) { aviso('+' + n + ' ' + nom, 'conteo'); }
   function nivel(n, hab) { banner('¡Nivel ' + n + '!', hab || 'Tu luz crece: más vida, más luz y más daño', 'nivel', 'mision'); }
   function diarioNuevo(t, tx) { $('diarioTit').textContent = t; $('diarioTxt').textContent = tx; $('diarioCard').classList.remove('oculto'); tDia = 9; }
@@ -400,10 +402,25 @@ const UI = (() => {
     if (!J) return;
     const [jx, jz] = P(J.x, J.z); x.save(); x.translate(jx, jz); x.scale(k, k); x.rotate(Math.PI - J.yaw); x.fillStyle = '#5ff2e0'; x.strokeStyle = '#0f1430'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.closePath(); x.stroke(); x.fill(); x.restore();
   }
+  function svgMantoPrev(id, noche) {
+    const M = (typeof HIKARI_DISENO !== 'undefined' && HIKARI_DISENO.mantos && HIKARI_DISENO.mantos[id]) || { capa: [0x9e302b, 0xeb8536, 0xffcf78], ribete: 0xffedca, c1: 0xffe4a0, c2: 0xd99a3e };
+    const hx = n => '#' + n.toString(16).padStart(6, '0'), [c0, c1, c2] = M.capa.map(hx), rib = hx(M.ribete), e1 = hx(M.c1), e2 = hx(M.c2);
+    const fnd = noche ? '#0a1226' : '#2a3b56', br = noche ? 'filter:drop-shadow(0 0 6px ' + e1 + ')' : '';
+    const mot = id === 'manto_sakura' ? `<circle cx="36" cy="54" r="6" fill="${e1}"/><circle cx="36" cy="54" r="2.5" fill="${rib}"/>`
+      : id === 'manto_marea' ? `<path d="M25 55Q36 47 47 55M28 60Q36 54 44 60" fill="none" stroke="${e1}" stroke-width="2.2"/>`
+      : id === 'manto_escarcha' ? `<path d="M36 45V63M28 49L44 59M44 49L28 59" stroke="${e1}" stroke-width="2"/><polygon points="36,48 41,54 36,60 31,54" fill="none" stroke="${e2}" stroke-width="1.5"/>`
+      : id === 'manto_solar' ? `<circle cx="36" cy="54" r="5" fill="${e1}"/><circle cx="36" cy="54" r="9" fill="none" stroke="${e2}" stroke-width="1.6" stroke-dasharray="3 2"/>`
+      : id === 'manto_guardian' ? `<circle cx="36" cy="54" r="8" fill="none" stroke="${e2}" stroke-width="2"/><circle cx="36" cy="54" r="3" fill="${e1}"/>`
+      : `<polygon points="36,46 43,54 36,62 29,54" fill="none" stroke="${e2}" stroke-width="2"/><polygon points="36,50 39,54 36,58 33,54" fill="${e1}"/>`;
+    return `<svg viewBox="0 0 72 78" width="66" height="72" style="background:${fnd};border-radius:8px;border:1px solid rgba(243,197,107,.35);flex-shrink:0"><defs><linearGradient id="gm_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c0}"/><stop offset="55%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><path d="M24 12Q36 9 48 12L58 66Q36 72 14 66Z" fill="url(#gm_${id})" stroke="${rib}" stroke-width="2.2"/><g style="${br}">${mot}</g></svg>`;
+  }
   function tZurron() {
-    const inv = Sis.ST.inv, S = Sis.ST; const ids = Object.keys(ITEMS).filter(i => inv[i] || i === 'manto_alba'); const orden = { especial: -1, arma: 0, manto: 1, mascara: 2, cons: 3, mat: 4 }; ids.sort((a, b) => orden[ITEMS[a].tipo] - orden[ITEMS[b].tipo]);
-    let h = '<div class="inv">' + ids.map(i => { const it = ITEMS[i], eq = S.eq.arma === i || S.eq.manto === i || (i === 'mascara' && S.eq.mascara); return `<div class="it ${eq ? 'eq' : ''}" data-act="${U_.sel === i && (it.tipo === 'cons' || it.tipo === 'arma' || it.tipo === 'manto' || it.tipo === 'mascara') ? 'usar' : 'info'}" data-v="${i}" title="${it.nom}"${it.tint !== undefined && it.tint !== 0xffffff ? ' style="color:#' + it.tint.toString(16).padStart(6, '0') + '"' : ''}>${Iconos.svg(it.ic)}${inv[i] > 1 ? '<b>' + inv[i] + '</b>' : ''}${eq ? '<small>equip.</small>' : ''}</div>`; }).join('') + '</div>';
+    const inv = Sis.ST.inv, S = Sis.ST, asp = S.eq.aspectoManto || S.eq.manto || 'manto_alba';
+    const ids = Object.keys(ITEMS).filter(i => inv[i] || i === 'manto_alba'); const orden = { especial: -1, arma: 0, manto: 1, mascara: 2, cons: 3, mat: 4 }; ids.sort((a, b) => orden[ITEMS[a].tipo] - orden[ITEMS[b].tipo]);
+    let h = '<div class="inv">' + ids.map(i => { const it = ITEMS[i], eq = S.eq.arma === i || S.eq.manto === i || (i === 'mascara' && S.eq.mascara), esAsp = it.tipo === 'manto' && asp === i; return `<div class="it ${eq || esAsp ? 'eq' : ''}" data-act="${U_.sel === i && (it.tipo === 'cons' || it.tipo === 'arma' || it.tipo === 'manto' || it.tipo === 'mascara') ? 'usar' : 'info'}" data-v="${i}" title="${it.nom}"${it.tint !== undefined && it.tint !== 0xffffff ? ' style="color:#' + it.tint.toString(16).padStart(6, '0') + '"' : ''}>${Iconos.svg(it.ic)}${inv[i] > 1 ? '<b>' + inv[i] + '</b>' : ''}${eq && esAsp ? '<small>ef.+asp.</small>' : eq ? '<small>equip.</small>' : esAsp ? '<small>aspecto</small>' : ''}</div>`; }).join('') + '</div>';
     h += `<div class="desc" id="descItem">${U_.sel && ITEMS[U_.sel] ? '<b>' + ITEMS[U_.sel].nom + '</b><br>' + ITEMS[U_.sel].desc : 'Selecciona un objeto. Pulsa de nuevo para usarlo o equiparlo.'}</div>`;
+    const mantos = ids.filter(i => ITEMS[i] && ITEMS[i].tipo === 'manto'), mVer = (U_.sel && ITEMS[U_.sel] && ITEMS[U_.sel].tipo === 'manto') ? U_.sel : asp, noche = !!U_.vistaNoche;
+    h += `<div class="grupoT">Mantos · Aspecto y efecto independientes</div><div class="mrow" style="align-items:center;gap:12px">${svgMantoPrev(mVer, noche)}<div class="mi"><div class="mt">Vista previa: ${ITEMS[mVer].nom} <small style="opacity:.75">(${noche ? 'Luz nocturna' : 'Luz de día'})</small></div><div class="md">Aspecto visible: <b>${ITEMS[asp].nom}</b> · Efecto activo: <b>${ITEMS[S.eq.manto || 'manto_alba'].nom}</b></div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-act="vistaLuz" data-v="1">Luz: ${noche ? 'Noche ☾' : 'Día ☀'}</button>${mantos.map(m => `<button class="mini" data-act="aspectoManto" data-v="${m}" ${asp === m ? 'disabled' : ''}>Aspecto: ${ITEMS[m].nom.replace('Manto ', '')}</button><button class="mini" data-act="efectoManto" data-v="${m}" ${S.eq.manto === m ? 'disabled' : ''}>Efecto: ${ITEMS[m].nom.replace('Manto ', '')}</button>`).join('')}</div></div></div>`;
     h += '<div class="grupoT">Cocina de campamento</div>' + RECETAS.map((r, i) => { const ok = Object.keys(r.req).every(k => Sis.tiene(k) >= r.req[k]); return `<div class="mrow"><div class="mi"><div class="mt">${ITEMS[r.id].nom}</div><div class="md">${Object.keys(r.req).map(k => ITEMS[k].nom + ' ×' + r.req[k] + ' (tienes ' + Sis.tiene(k) + ')').join(' + ')}</div></div><button class="mini" data-act="cocinar" data-v="${i}" ${ok ? '' : 'disabled'}>Preparar</button></div>`; }).join('');
     return h;
   }
@@ -415,7 +432,8 @@ const UI = (() => {
     for (const id in MEJORAS_ALTAR) {
       const M = MEJORAS_ALTAR[id], n = Sis.mejora(id), max = n >= M.costes.length, coste = max ? 0 : M.costes[n], ok = cerca && !max && (S.motas || 0) >= coste;
       const puntos = M.costes.map((_, i) => `<span class="pt ${i < n ? 'on' : ''}"></span>`).join('');
-      h += `<div class="mrow"><div class="mi"><div class="mt">${Iconos.svg(M.ic)} ${M.nom} <span class="niv">${puntos}</span></div><div class="md">${n ? 'Ahora: ' + M.desc(n) : 'Aún sin mejorar'}${max ? '' : ' · siguiente: ' + M.desc(n + 1)}</div></div>`
+      const avisoAlba = id === 'hilo' && (S.eq.manto || 'manto_alba') === 'manto_alba' ? ' · <i>Este manto no tiene una bonificación que ampliar</i>' : '';
+      h += `<div class="mrow"><div class="mi"><div class="mt">${Iconos.svg(M.ic)} ${M.nom} <span class="niv">${puntos}</span></div><div class="md">${n ? 'Ahora: ' + M.desc(n) : 'Aún sin mejorar'}${max ? '' : ' · siguiente: ' + M.desc(n + 1)}${avisoAlba}</div></div>`
         + `<button class="mini" data-act="mejorar" data-v="${id}" ${ok ? '' : 'disabled'}>${max ? 'Completa' : coste + ' motas'}</button></div>`;
     }
     return h;

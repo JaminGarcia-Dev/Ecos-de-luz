@@ -8,7 +8,17 @@ const HIKARI_DISENO = {
   tunica: 0xeee6d5, ribete: 0xffedca, forro: 0x625548,
   cabeza: { y: 1.04, ancho: .112, fondo: .094 },
   capa: { cols: 10, filas: 14, largo: .72, arriba: .38, abajo: .91, vuelo: 1.38 },
-  llamas: { columna: 4.5, filas: [3, 6.2, 9.5], ancho: .095, alto: .145 }
+  llamas: { columna: 4.5, filas: [3, 6.2, 9.5], ancho: .095, alto: .145 },
+  petalo: { columna: 2.3, fila: 11.2, ancho: .082, alto: .098 },
+  emblema: { columna: 4.5, fila: 11.3, ancho: .13, alto: .13 },
+  mantos: {
+    manto_alba:     { capa: [0x9e302b, 0xeb8536, 0xffcf78], ribete: 0xffedca, oro: 0xc99a3e, em: 0x3a1020, c1: 0xffe4a0, c2: 0xd99a3e },
+    manto_sakura:   { capa: [0x8e3a52, 0xd9738c, 0xf7bfd0], ribete: 0xffe8f0, oro: 0xf2b8c6, em: 0x381224, c1: 0xffd4e4, c2: 0xf598b6 },
+    manto_marea:    { capa: [0x143e54, 0x267896, 0x62d2e8], ribete: 0xc4f6ff, oro: 0x57e9ed, em: 0x0c2c3c, c1: 0xb8f8ff, c2: 0x3cb8d4 },
+    manto_escarcha: { capa: [0x2c5674, 0x5ca0c4, 0xb8e6fa], ribete: 0xf0fbff, oro: 0x9ad8f0, em: 0x162c40, c1: 0xeaffff, c2: 0x7cc8ea },
+    manto_solar:    { capa: [0x7c3814, 0xd47a26, 0xffd468], ribete: 0xfff3ba, oro: 0xf5b84c, em: 0x421c08, c1: 0xfff2a6, c2: 0xf29c38 },
+    manto_guardian: { capa: [0x4a3216, 0xb8862d, 0xf8e08e], ribete: 0xfff8d6, oro: 0xf6d878, em: 0x3a2810, c1: 0xfff8cc, c2: 0xdfb04a }
+  }
 };
 
 const ModeloHikari = (() => {
@@ -182,5 +192,46 @@ const ModeloHikari = (() => {
     const a=new THREE.ShapeGeometry(s,12),b=new THREE.ShapeGeometry(interior,10);b.translate(0,0,.002);
     return fusionar([pieza(a,0xffc35c),pieza(b,0xfff0ba)]);
   }
-  return { crear, atlas, llama, Malla, diseno: HIKARI_DISENO };
+  function petalo() {
+    const s=new THREE.Shape();s.moveTo(0,-.48);s.bezierCurveTo(.36,-.22,.42,.2,.14,.46);s.lineTo(0,.32);s.lineTo(-.14,.46);s.bezierCurveTo(-.42,.2,-.36,-.22,0,-.48);
+    const nervio=new THREE.Shape();nervio.moveTo(0,-.34);nervio.bezierCurveTo(.14,-.1,.16,.14,0,.24);nervio.bezierCurveTo(-.16,.14,-.14,-.1,0,-.34);
+    const a=new THREE.ShapeGeometry(s,10),b=new THREE.ShapeGeometry(nervio,8);b.translate(0,0,.002);
+    return fusionar([pieza(a,0xf6a8c8),pieza(b,0xffe8b0)]);
+  }
+  function colorManto(id, u, v) {
+    const M = HIKARI_DISENO.mantos[id] || HIKARI_DISENO.mantos.manto_alba, cc = M.capa.map(h => lin(h));
+    const c = v < .55 ? cc[0].clone().lerp(cc[1], v / .55) : cc[1].clone().lerp(cc[2], (v - .55) / .45);
+    if (v > .91 || u < .035 || u > .965) c.lerp(lin(M.ribete), .95);
+    else if (v > .84) c.lerp(lin(M.oro), .5);
+    else if (v > .72 && v < .83) {
+      const ondas = Math.abs(Math.sin((u - .5) * TAU * (id === 'manto_marea' ? 3 : 2)));
+      if (ondas > .65) c.lerp(lin(M.c1), .32);
+    }
+    return c.multiplyScalar(.95 + .05 * Math.cos(u * TAU * 3));
+  }
+  const _emblemas = {};
+  function emblemaManto(id) {
+    id = HIKARI_DISENO.mantos[id] ? id : 'manto_alba';
+    if (_emblemas[id]) return _emblemas[id];
+    const M = HIKARI_DISENO.mantos[id], P = [];
+    if (id === 'manto_alba') {
+      P.push(pieza(new THREE.RingGeometry(.22, .34, 4), M.c2, { rz: Math.PI / 4 }), pieza(new THREE.CircleGeometry(.14, 4), M.c1, { z: .002, rz: Math.PI / 4 }));
+    } else if (id === 'manto_sakura') {
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5; P.push(pieza(new THREE.CircleGeometry(.13, 6), M.c1, { x: Math.sin(a) * .2, y: Math.cos(a) * .2, z: .001, rz: -a })); }
+      P.push(pieza(new THREE.CircleGeometry(.09, 8), M.oro, { z: .002 }));
+    } else if (id === 'manto_marea') {
+      for (let k = -1; k <= 1; k++) P.push(pieza(new THREE.RingGeometry(.16, .24, 12, 1, .2, Math.PI - .4), k === 0 ? M.c1 : M.c2, { x: k * .18, y: k === 0 ? .06 : -.08, z: .001 }));
+    } else if (id === 'manto_escarcha') {
+      for (let k = 0; k < 3; k++) P.push(pieza(new THREE.BoxGeometry(.07, .64, .002), M.c1, { rz: k * Math.PI / 3 }));
+      P.push(pieza(new THREE.RingGeometry(.18, .25, 6), M.c2, { z: .002 }));
+    } else if (id === 'manto_solar') {
+      for (let k = 0; k < 8; k++) P.push(pieza(new THREE.BoxGeometry(.06, .62, .002), k % 2 ? M.c2 : M.c1, { rz: k * Math.PI / 8 }));
+      P.push(pieza(new THREE.CircleGeometry(.18, 12), M.c1, { z: .002 }));
+    } else {
+      P.push(pieza(new THREE.RingGeometry(.26, .36, 16), M.c2, {}), pieza(new THREE.CircleGeometry(.12, 12), M.c1, { z: .002 }));
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; P.push(pieza(new THREE.CircleGeometry(.065, 4), M.c1, { x: Math.cos(a) * .31, y: Math.sin(a) * .31, z: .002, rz: a })); }
+    }
+    return (_emblemas[id] = fusionar(P));
+  }
+  return { crear, atlas, llama, petalo, colorManto, emblemaManto, Malla, diseno: HIKARI_DISENO };
 })();

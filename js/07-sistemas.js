@@ -12,6 +12,7 @@ const ITEMS = {
   escuela_brasa: { nom: 'Escuela de brasa', tipo: 'arma', estilo: 'brasa', dmg: 0, alc: 0, vel: 1, ic: 'llama', desc: 'Calor que permanece sobre el suelo.' },
   escuela_escarcha: { nom: 'Escuela de escarcha', tipo: 'arma', estilo: 'escarcha', dmg: 0, alc: 0, vel: 1, ic: 'copo', desc: 'Frena el avance y presiona las guardias.' },
   escuela_oscuridad: { nom: 'Escuela de oscuridad', tipo: 'arma', estilo: 'oscuridad', dmg: 0, alc: 0, vel: 1, ic: 'nucleo', desc: 'Tinta contenida con un coste de luz y vida.' },
+  katana_veloz: { nom: 'Hoja de Escarcha', tipo: 'arma', dmg: 8, alc: 2.0, vel: 1.35, ic: 'espada', desc: 'Una hoja ligera de Kiri para cortes rápidos en cadena.' },
   odachi: { nom: 'Odachi Solar', tipo: 'arma', dmg: 19, alc: 3.2, vel: .7, ic: 'espadon', desc: 'Una hoja enorme que guarda el calor del primer amanecer.' },
   te: { nom: 'Té de sakura', tipo: 'cons', hp: 45, ic: 'taza', desc: 'Recupera 45 de vida.' },
   onigiri: { nom: 'Onigiri', tipo: 'cons', hp: 30, luz: 25, ic: 'arroz', desc: 'Recupera 30 de vida y 25 de luz.' },
@@ -42,7 +43,7 @@ const LLAMAS = { max: 3, recoger: 2.4, altar: 4.5, color: 0xffc96a };
    coste de cada nivel (motas) y efecto por nivel. capa: planear gasta menos luz (fracción) y cae más despacio (caida);
    vida: vida máxima; manto: el efecto del manto equipado crece (fracción). Se compran a menos de altar m de un altar */
 const MEJORAS_ALTAR = {
-  capa: { nom: 'Capa de luz', ic: 'alas', desc: n => 'Planear gasta un ' + n * 12 + ' % menos de luz y cae un ' + n * 6 + ' % más despacio', costes: [40, 90, 160], efecto: .12, caida: .06 },
+  capa: { nom: 'Capa de luz', ic: 'alas', desc: n => 'Aumenta la velocidad en tierra, permite el nado veloz con luz en el agua y reduce el costo del impulso.', costes: [40, 90, 160], efecto: .12, caida: .06 },
   vida: { nom: 'Corazón de luz', ic: 'escudo', desc: n => '+' + n * 15 + ' de vida máxima', costes: [40, 90, 160], efecto: 15 },
   manto: { nom: 'Hilo de luz', ic: 'manto', desc: n => 'El efecto de tu manto crece un ' + n * 25 + ' %', costes: [60, 120, 200], efecto: .25 }
 };
@@ -82,7 +83,7 @@ const LUGARES = [
 const CORR = [{ x: 264, z: -214, r: 7 }, { x: 256, z: -230, r: 7 }, { x: 233, z: -287, r: 7, alto: 82 }, { x: -70, z: -135, r: 7 }, { x: 100, z: 120, r: 6 }];
 
 const Sis = (() => {
-  const nuevoEstado = () => ({ campana: Campana.id, capitulo: 0, secundarias: { version: 1, amistades: {}, kiriVistas: {}, cierres: [] }, retos: {}, inicio: Campana.inicio(), grieta: 0, ausentes: {}, cieloRojo: false, ocultos: {}, robado: null, ultimoFrag: null, nivel: 1, xp: 0, hp: 100, luz: 100, frag: [false, false, false, false], inv: { onigiri: 2 }, eq: { arma: null, manto: 'manto_alba', mascara: false }, mis: {}, seg: null, lug: {}, rec: {}, cofres: {}, murales: {}, ecos: {}, motas: 0, llamas: LLAMAS.max, ocaso: null, onis: {}, mejoras: {}, vistos: 0, t: 0, diario: [], pos: null, final: false, vision: false, calmados: 0 });
+  const nuevoEstado = () => ({ campana: Campana.id, capitulo: 0, secundarias: { version: 1, amistades: {}, kiriVistas: {}, cierres: [] }, retos: {}, inicio: Campana.inicio(), grieta: 0, ausentes: {}, cieloRojo: false, ocultos: {}, robado: null, ultimoFrag: null, nivel: 1, xp: 0, hp: 100, luz: 100, frag: [false, false, false, false], inv: { onigiri: 2 }, eq: { arma: null, manto: 'manto_alba', aspectoManto: 'manto_alba', mascara: false }, mis: {}, seg: null, lug: {}, rec: {}, cofres: {}, murales: {}, ecos: {}, motas: 0, llamas: LLAMAS.max, ocaso: null, onis: {}, mejoras: {}, vistos: 0, t: 0, diario: [], pos: null, final: false, vision: false, calmados: 0 });
   let ST = nuevoEstado(); const RETO = { petalo: { prog: 0 }, duna: { act: false, t: 0, n: 0 }, escarcha: { fase: 'espera', seq: [], i: 0, t: 0, k: 0 } };
   const cola = [], picks = [], npcs = {}, cofres = []; let pg, timer = null, tNpc = 0, UIr = 0;
   const secundarias = () => {
@@ -132,11 +133,17 @@ const Sis = (() => {
   /* pasos 'inv' de las misiones activas que ya se cumplen */
   function revisarInventario() { for (const id in ST.mis) { const m = ST.mis[id]; if (m.e === 'activa') { const s = Q[id].pasos[m.p]; if (s && s.k === 'inv' && tiene(s.it) >= s.n) avanzar(id); } } }
   function quitar(id, n) { ST.inv[id] = Math.max(0, (ST.inv[id] || 0) - n); if (!ST.inv[id]) delete ST.inv[id]; }
+  function equiparAspecto(id) {
+    if (id === 'manto_alba' || (ITEMS[id] && ITEMS[id].tipo === 'manto' && ST.inv[id])) {
+      ST.eq.aspectoManto = id; Bus.emit('mantoCambia', id); guardar(); return true;
+    }
+    return false;
+  }
   function equipar(id) {
     const it = ITEMS[id]; if (!it || !tiene(id)) return false;
     // una sola ranura ofensiva: no se cambia de arma con enemigos cerca
     if (it.tipo === 'arma' && ST.eq.arma && ST.eq.arma !== id && Sis.J && Sis.J.combate > 0 && !Practica.activa) { UI.aviso('Cambia de arma fuera del combate', 'error'); Sonido.sfx('error'); return false; }
-    if (it.tipo === 'arma') ST.eq.arma = id; else if (it.tipo === 'manto') { ST.eq.manto = id; Bus.emit('mantoCambia'); ST.hp = Math.min(ST.hp, hpMax()); ST.luz = Math.min(ST.luz, luzMax()); } else if (it.tipo === 'mascara') ST.eq.mascara = !ST.eq.mascara;
+    if (it.tipo === 'arma') ST.eq.arma = id; else if (it.tipo === 'manto') { ST.eq.manto = id; if (!ST.eq.aspectoManto || ST.eq.aspectoManto === 'manto_alba') ST.eq.aspectoManto = id; Bus.emit('mantoCambia', ST.eq.aspectoManto); ST.hp = Math.min(ST.hp, hpMax()); ST.luz = Math.min(ST.luz, luzMax()); } else if (it.tipo === 'mascara') ST.eq.mascara = !ST.eq.mascara;
     Sonido.sfx('ui2'); Bus.emit('equipo'); return true;
   }
   function usar(id) {
@@ -503,8 +510,19 @@ const Sis = (() => {
         if (ST.mis[qid] !== m || m.e !== 'activa' || m.p !== paso || s.quita && tiene(s.quita[0]) < s.quita[1]) return;
         if (s.quita) quitar(s.quita[0], s.quita[1]);
         if (qid === 'te') secundarias().tePreparado = true;
-        if (qid === 'pescador') secundarias().canaDevuelta = true;
-        // PENDIENTE (fase 8, bloque 6): gesto de tres segundos con la caña. La rutina de pesca ya existe.
+        if (qid === 'pescador') {
+          secundarias().canaDevuelta = true; avanzar(qid); guardar();
+          const ocupado = n.ocupado, accion = { ...n.accion }, posicion = n.g.position.clone(), giro = n.g.rotation.y;
+          n.ocupado = true;
+          Cin.util.arrancar([{ dur: 3, f(u, t, dt) {
+            n.accion.alza = Math.sin(Math.PI * u); n.accion.inclina = .35 * Math.sin(Math.PI * u);
+            n.actualizar(dt, Sis.J.x, Sis.J.z); n.g.position.copy(posicion);
+            Cin.util.cam(posicion.x + 3, posicion.y + 2.1, posicion.z + 3, posicion.x, posicion.y + 1.1, posicion.z);
+          } }], () => {
+            Object.assign(n.accion, accion); n.ocupado = ocupado; n.g.position.copy(posicion); n.g.rotation.y = giro;
+          }, 'devolverCana');
+          return;
+        }
         avanzar(qid); guardar();
       }, GUION.voces[id]);
     } else {
@@ -523,13 +541,22 @@ const Sis = (() => {
     Cin.teCompartido = cb => {
       const id = npcDe('tsuru'), n = npcs[id]; if (!disponible(id)) return;
       const p = n.g.position, j = Sis.J, cx = (p.x + j.x) / 2, cz = (p.z + j.z) / 2, y = Math.max(p.y, j.y);
-      const ocupado = n.ocupado, posicion = p.clone(); n.ocupado = true;
-      // PENDIENTE (fase 8, bloque 7): banco, bandeja, tazas y gesto de servir. Requieren revisión visual en Hinode y Yoake.
+      const ocupado = n.ocupado, posicion = p.clone(), accion = { ...n.accion }, giro = n.g.rotation.y; n.ocupado = true;
+      const utileria = Arquitectura.construir(k => {
+        k.bx(2.4, .12, .65, 0x7a5a3e, 0, .45, 0);
+        for (const s of [-1, 1]) k.bx(.12, .45, .5, 0x4a3226, s * .95, 0, 0);
+        k.bx(.72, .045, .44, 0x4a3226, 0, .59, .65);
+        for (const s of [-1, 1]) k.cy(.07, .055, .11, 10, 0xe5ddc7, s * .22, .635, .65);
+      });
+      utileria.position.set(cx, y, cz); scene.add(utileria);
       Cin.util.arrancar([{ dur: 6, f(u, t, dt) {
+        n.accion.alza = .45 * smooth(0, 1.5, t) * (1 - smooth(2.5, 4, t));
+        n.accion.inclina = .25 * Math.sin(Math.PI * u);
         n.actualizar(dt, j.x, j.z); n.g.position.copy(posicion);
         Cin.util.cam(cx + 3.4, y + 2.4, cz + 3.4, cx, y + .9, cz);
       } }], () => {
-        n.ocupado = ocupado; n.g.position.copy(posicion); secundarias().teCompartido = true;
+        scene.remove(utileria); utileria.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+        Object.assign(n.accion, accion); n.ocupado = ocupado; n.g.position.copy(posicion); n.g.rotation.y = giro; secundarias().teCompartido = true;
         if (cb) cb(); guardar();
       }, 'teCompartido');
     };
@@ -546,9 +573,8 @@ const Sis = (() => {
     if (vistaKiri || UI.dlg || Cin.activa) return;
     const c = Estr.cima, destino = p.lado === 'corrientes' ? CORR[2] : { x: 0, z: 0 };
     const yaw = Math.atan2(destino.x - c.x, destino.z - c.z);
-    const foco = { x: c.x, y: c.y + 1, z: c.z, dist: 4, pitch: .35, yaw };
-    vistaKiri = { p, t: 0, foco }; Bus.emit('focoCamara', foco);
-    // PENDIENTE (fase 8, bloque 7): validar encuadres y entrada/salida de 0,4 s con la cámara de Claude.
+    const foco = { x: c.x, y: c.y + 1, z: c.z, dist: 4, pitch: .12, yaw: Sis.J.camYaw };
+    vistaKiri = { p, t: 0, foco, yaw, yaw0: Sis.J.camYaw, pitch0: Sis.J.camPitch }; Bus.emit('focoCamara', foco);
   }
   function actualizarVistaKiri(dt, J) {
     if (!vistaKiri || UI.pausado) return;
@@ -557,9 +583,12 @@ const Sis = (() => {
       || KEY.ArrowLeft || KEY.ArrowRight || KEY.ArrowUp || KEY.ArrowDown;
     const interrumpida = mueveCamara || UI.dlg || Cin.activa || !J.vivo || !J.suelo || J.combate > 0 || Math.abs(J.y - v.p.y) > .6 || Math.hypot(J.x - v.p.x, J.z - v.p.z) > .65;
     v.t += dt;
-    if (!interrumpida && v.t < 2) return;
+    const entrada = smooth(0, .4, v.t), salida = smooth(2, 2.4, v.t);
+    v.foco.yaw = v.yaw0 + angDif(v.yaw0, v.yaw) * entrada * (1 - salida);
+    v.foco.pitch = lerp(v.pitch0, .12, entrada * (1 - salida));
+    if (!interrumpida && v.t < 2.4) return;
     vistaKiri = null; if (!focoAjeno) Bus.emit('focoCamara', null);
-    if (v.t >= 1.4 && !focoAjeno && !UI.dlg && !Cin.activa && J.vivo && J.suelo) {
+    if (!interrumpida && v.t >= 2.4 && !focoAjeno && !UI.dlg && !Cin.activa && J.vivo && J.suelo) {
       secundarias().kiriVistas[v.p.lado] = true;
       const s = secundarias();
       if (s.kiriVistas.corrientes && s.kiriVistas.valle && !s.kiriPanorama) { s.kiriPanorama = true; evento('kiri:panorama'); }
@@ -574,6 +603,122 @@ const Sis = (() => {
       s.primeraCompraAvisada = true; UI.aviso('Puedes mejorar en este altar. El primer nivel cuesta 40 motas.', 'mision'); guardar();
     } else if (!s.segundaCompraAvisada && ST.frag[2] && ST.motas >= 90 && ['capa', 'vida'].some(id => mejora(id) === 1)) {
       s.segundaCompraAvisada = true; UI.aviso('Puedes mejorar otra vez. El segundo nivel cuesta 90 motas.', 'mision'); guardar();
+    }
+  }
+
+  /* Observaciones opcionales: segundos de simulación, sin premios ni eventos de misión. */
+  const sorpresaVista = { disco: 0, canal: 0, faro: 0, espera: 0, visita: null, descanso: 0, anterior: null };
+  function reiniciarSorpresas() {
+    if (sorpresaVista.visita) Lumi.fijar(null);
+    Object.assign(sorpresaVista, { disco: 0, canal: 0, faro: 0, espera: 0, visita: null, descanso: 0, anterior: null });
+  }
+  const distanciaXZ = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  function puntoVisible(p, margen = .8, angulo = Math.PI) {
+    const v = new THREE.Vector3(p.x, p.y, p.z), rayo = v.clone().sub(camera.position), d = rayo.length();
+    if (!d || camera.getWorldDirection(new THREE.Vector3()).angleTo(rayo) > angulo) return false;
+    const pantalla = v.clone().project(camera);
+    if (pantalla.z < -1 || pantalla.z > 1 || Math.abs(pantalla.x) > margen || Math.abs(pantalla.y) > margen) return false;
+    // Terreno acotado a 256 muestras; los sólidos se cruzan analíticamente una vez.
+    const pasos = Math.min(256, Math.ceil(d / .2));
+    for (let i = 1; i < pasos - 1; i++) {
+      v.copy(camera.position).addScaledVector(rayo, i / pasos);
+      if (v.y < altura(v.x, v.z)) return false;
+    }
+    for (const solido of [...Sol.cajas, ...Sol.cols]) {
+      if (!solido.on) continue;
+      let desde = .01 / d, hasta = 1 - .2 / d;
+      const recortar = (origen, delta, min, max) => {
+        if (Math.abs(delta) < 1e-9) return origen >= min && origen <= max;
+        const a = (min - origen) / delta, b = (max - origen) / delta;
+        desde = Math.max(desde, Math.min(a, b)); hasta = Math.min(hasta, Math.max(a, b)); return desde <= hasta;
+      };
+      if (!recortar(camera.position.y, rayo.y, solido.y0, solido.y1)) continue;
+      const x = camera.position.x - solido.x, z = camera.position.z - solido.z;
+      if (solido.hx !== undefined) {
+        if (recortar(x * solido.cs - z * solido.sn, rayo.x * solido.cs - rayo.z * solido.sn, -solido.hx, solido.hx)
+          && recortar(x * solido.sn + z * solido.cs, rayo.x * solido.sn + rayo.z * solido.cs, -solido.hz, solido.hz)) return false;
+      } else {
+        const a = rayo.x ** 2 + rayo.z ** 2, b = x * rayo.x + z * rayo.z, c = x * x + z * z - solido.r ** 2;
+        if (a < 1e-9) { if (c <= 0) return false; continue; }
+        const discriminante = b * b - a * c;
+        if (discriminante >= 0 && Math.max(desde, (-b - Math.sqrt(discriminante)) / a) <= Math.min(hasta, (-b + Math.sqrt(discriminante)) / a)) return false;
+      }
+    }
+    return true;
+  }
+  function descubrirSorpresa(clave, id, titulo, texto) {
+    const c = ST.inicio.cap, s = c.sorpresas || (c.sorpresas = {});
+    if (s[clave]) return;
+    s[clave] = true; Piloto.nota(id, titulo, texto); guardar();
+  }
+  function plantaLumi() {
+    const puntos = IslaYoake.puntos; if (puntos.plantaLumi) return puntos.plantaLumi;
+    if (!puntos.bancal) return null;
+    const S = sitio('yoakeHuertos'), H = ISLA_YOAKE.huertos;
+    const x = S.x + H.centros[H.seco] + H.ancho / 2 + .5, z = S.z + H.frente - H.largo / 2;
+    const y = Math.max(altura(x, z), S.h);
+    const planta = Arquitectura.construir(k => {
+      k.cy(.015, .02, .55, 5, 0x4f7a32, 0, 0, 0, { clase: 'tela' });
+      for (const s of [-1, 1]) k.A(pieza(new THREE.SphereGeometry(.12, 6, 4), 0x5d8a3a, { x: s * .1, y: .45, sx: 1.5, sy: .2, sz: .6 }), 'tela');
+    });
+    planta.position.set(x, y, z); scene.add(planta);
+    return (puntos.plantaLumi = { x: x + .16, y: y + .55, z });
+  }
+  function actualizarSorpresas(dt, J) {
+    if (UI.pausado) return;
+    const v = sorpresaVista, c = ST.inicio.cap || (ST.inicio.cap = {}), s = c.sorpresas || (c.sorpresas = {});
+    const salto = v.anterior && distanciaXZ(J, v.anterior) > Math.max(2, dt * 15);
+    v.anterior = { x: J.x, z: J.z };
+    const libre = J.vivo && !UI.dlg && !Cin.activa && !(J.combate > 0) && !Jefes.enCombate()
+      && !Practica.activa && G.estado === 'juego' && !G.foco && !vistaKiri && !salto
+      && !$('subtitulo').classList.contains('on') && !Sombras.lista.some(o => distanciaXZ(J, o) < 30)
+      && !Cazadores.lista.some(o => ['alerta', 'aviso', 'picado'].includes(o.estado));
+    if (!libre) {
+      v.disco = v.canal = v.faro = v.espera = 0;
+      if (v.visita) { Lumi.fijar(null); v.visita = null; v.descanso = .25; }
+      return;
+    }
+    const mural = Estr.murales.find(m => m.k === 4);
+    if (!s.discoCompleto && ST.capitulo >= 1 && mural) {
+      const d = distanciaXZ(J, mural), normal = new THREE.Vector3(Math.sin(mural.ry), 0, Math.cos(mural.ry));
+      const frente = camera.position.clone().sub(new THREE.Vector3(mural.x, mural.y, mural.z)).normalize().dot(normal);
+      const visible = d >= 3 && d <= 10 && frente >= .85 && [[256, 82], [256, 171], [357, 305]].every(([x, y]) => {
+        const a = (x / 512 - .5) * 3;
+        return puntoVisible({ x: mural.x + normal.x * .28 + Math.cos(mural.ry) * a, y: mural.y + .2 + (.5 - y / 400) * 2.4, z: mural.z + normal.z * .28 - Math.sin(mural.ry) * a });
+      });
+      v.disco = visible ? v.disco + dt : 0;
+      if (v.disco >= 2) { mural.sorpresaT = 2; descubrirSorpresa('discoCompleto', 'f8_disco', 'El disco completo', 'El disco del mural está entero. El conejo aparece junto a la guardiana. El sello del registro tiene otra forma.'); }
+    }
+    const puntos = IslaYoake.puntos, mirador = puntos.mirador, ep = ST.mis.ep7_amanecer;
+    if (!s.rutaYoake && c.doradaLibre && !ST.cieloRojo && ep && ['activa', 'hecha'].includes(ep.e)
+      && mirador && J.suelo && distanciaXZ(J, mirador) <= 3 && Math.abs(J.y - mirador.y) <= .8) {
+      const torre = sitio('yoakeSenal'), senal = puntos.lampara && { x: torre.x, y: torre.h + ISLA_YOAKE.torre.alto + ISLA_YOAKE.torre.lamparaY, z: torre.z }, embarque = puntos.embarcadero;
+      if (senal && embarque) {
+        const centro = { x: (senal.x + embarque.x) / 2, y: (senal.y + embarque.y) / 2, z: (senal.z + embarque.z) / 2 };
+        if (puntoVisible(centro, 1, Math.PI / 12) && puntoVisible(senal, 1) && puntoVisible(embarque, 1)) v.canal += dt;
+      }
+      if (puntoVisible({ x: 0, y: Estr.yFaro + Estr.cimaFaro, z: 0 }, 1, Math.PI / 12)) v.faro += dt;
+      if (v.canal >= 1.5 && v.faro >= 1.5) descubrirSorpresa('rutaYoake', 'f8_ruta_yoake', 'La ruta que aprendimos', 'La señal marca el canal de entrada. Más allá queda el faro. El camino entre ambas islas ya no está cubierto de rojo.');
+    } else v.canal = v.faro = 0;
+    v.descanso = Math.max(0, v.descanso - dt);
+    if (ep && ep.e === 'hecha' && c.lumiLuciernaga && c.doradaLibre) {
+      const p = plantaLumi(); if (!p) return;
+      const d = distanciaXZ(J, p), quieta = J.suelo && d >= 1 && d <= 2.5 && Math.hypot(J.vx || 0, J.vz || 0) < .1
+        && !J.atq && !J.cargando && !J.rodando && !Haz.on && !(J.pulsoT > 0) && puntoVisible(p, .9) && puntoVisible(Lumi.grupo.position, .9);
+      if (!quieta) { v.espera = 0; if (v.visita) { Lumi.fijar(null); v.visita = null; v.descanso = .25; } return; }
+      if (!v.visita && !v.descanso) { v.espera += dt; if (v.espera >= 4) v.visita = { t: 0, origen: Lumi.grupo.position.clone() }; }
+      if (v.visita) {
+        const visita = v.visita; visita.t += dt; Lumi.grupo.scale.setScalar(.35);
+        const destino = new THREE.Vector3(p.x, p.y, p.z), u = smooth(0, 1, visita.t);
+        if (visita.t > 4) destino.lerp(visita.origen, smooth(4, 5, visita.t)); else destino.lerpVectors(visita.origen, destino, u);
+        Lumi.fijar(destino);
+        if (visita.t >= 1 && visita.t <= 4) {
+          // Las dos alas son las únicas mallas planas del grupo; recogerlas sin cambiar su escala.
+          for (const ala of Lumi.grupo.children) if (ala.geometry && ala.geometry.type === 'ShapeGeometry') ala.rotation.y = Math.sign(ala.scale.x) * .15;
+        }
+        if (visita.t >= 4) descubrirSorpresa('lumiPosada', 'f8_lumi_posada', 'Lumi se posa', 'Lumi descansa sobre una hoja. Ahora su luz cabe en el borde de una planta.');
+        if (visita.t >= 5) { Lumi.fijar(null); v.visita = null; v.espera = 0; v.descanso = 30; }
+      }
     }
   }
 
@@ -720,6 +865,7 @@ const Sis = (() => {
     for (const a of Fauna.lista) identidadAnimal(a);
     for (const id of ['chispas', 'te', 'pescador', 'amigos', 'kiri']) reconciliarSecundaria(id);
     actualizarVistaKiri(dt, J);
+    actualizarSorpresas(dt, J);
     if (Campana.usa('mundo')) actualizarRetos(dt, J);
     for (const id in ST.mis) { const m = ST.mis[id]; if (m.e === 'activa') { const s = Q[id].pasos[m.p]; if (s && s.k === 'ir' && Math.hypot(J.x - s.x, J.z - s.z) < s.r && (!s.y || J.y > s.y)) avanzar(id); if (s && s.k === 'escena' && escenaLista(J, s)) Cin[s.cin](() => avanzar(id)); } }
     for (let i = cola.length - 1; i >= 0; i--) { cola[i].t -= dt; if (cola[i].t <= 0) { cola[i].fn(); cola.splice(i, 1); } }
@@ -735,7 +881,10 @@ const Sis = (() => {
     try {
       const s = localStorage.getItem(Campana.clave); if (!s) return false;
       const g = JSON.parse(s); if (!Campana.compatible(g)) return false;
+      reiniciarSorpresas();
       ST = Object.assign(nuevoEstado(), g); ST.secundarias = g.secundarias || {};
+      if (!ST.eq) ST.eq = nuevoEstado().eq;
+      if (!ST.eq.aspectoManto) ST.eq.aspectoManto = ST.eq.manto || 'manto_alba';
       Campana.migrar(ST, g); ProgresionEnemiga.registrar(ST);
       /* Reconciliar antes de crear los objetos. Conservar la posición guardada durante la migración. */
       const jugador = Sis.J; Sis.J = null;
@@ -745,6 +894,7 @@ const Sis = (() => {
   }
   const hayPartida = () => { try { const s = JSON.parse(localStorage.getItem(Campana.clave)); return !!s && Campana.compatible(s); } catch (e) { return false; } };
   function nueva() {
+    reiniciarSorpresas();
     vistaKiri = null;
     ST = nuevoEstado(); Sis.ST = ST; Bus.emit('fragmentos', enSitio());
     if (typeof Practica !== 'undefined' && Practica.activa) return;
@@ -754,7 +904,7 @@ const Sis = (() => {
   function reiniciarMundo() { if (vistaKiri) Bus.emit('focoCamara', null); vistaKiri = null; for (const p of picks) if (p.on) quitarPick(p); picks.length = 0; }
 
   return {
-    get ST() { return ST; }, set ST(v) { ST = v; }, J: null, iniciar, actualizar, interactuable, hablar, encargo, dar, quitar, usar, equipar, cocinar, ganarXP, rescatar, mejora, mejorar, planeoMult, don, donMult, darDon, DONES, altarCerca, evento, seguir, objetivo, listaMisiones, integrarFragmento, eMundo, viajar, guardar, cargar, nueva, hayPartida, robar, enSitio, marcador, perder, npcDe,
+    get ST() { return ST; }, set ST(v) { ST = v; }, J: null, iniciar, actualizar, interactuable, hablar, encargo, dar, quitar, usar, equipar, equiparAspecto, cocinar, ganarXP, rescatar, mejora, mejorar, planeoMult, don, donMult, darDon, DONES, altarCerca, evento, seguir, objetivo, listaMisiones, integrarFragmento, eMundo, viajar, guardar, cargar, nueva, hayPartida, robar, enSitio, marcador, perder, npcDe,
     hpMax, luzMax, dmgMult, xpSig, tiene, arma, dobleSalto, pulso, planeoPlus, cargado, get timer() { return timer; }, npcs, NIVEL_MAX, revelar, RETO, picks, cofres, reiniciarMundo
   };
 })();

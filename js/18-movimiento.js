@@ -131,9 +131,9 @@ const Mov = (() => {
     if (J.trepa) { trepar(dt, ix, iz, bloq); if (J.trepa) { finPaso(dt, S, quiere); return; } }
     const gh = sueloEnJ(J.x, J.y, J.z), prevNada = J.nada, profundo = gh < NIVEL_AGUA - MOV.nado.profundidad[prevNada ? 1 : 0];
     J.nada = profundo && J.y < NIVEL_AGUA + .25;
-    if (J.nada && !prevNada) { Sonido.sfx('chapuzon'); FX.rafaga(J.x, 0, J.z, 22, 3, .9, .22, 0xcfeeff, 2); J.planeo = false; J.desliza = false; }
+    if (J.nada && !prevNada) { Sonido.sfx('chapuzon'); FX.rafaga(J.x, 0, J.z, 22, 3, .9, .22, 0xcfeeff, 2); if (J.planeo) J.vy = Math.max(J.vy * .35, -2.2); J.planeo = false; J.desliza = false; }
     J.agachado = !bloq && !!KEY.KeyC && J.suelo && !J.nada && !J.atq && !J.desliza;
-    const buceo = J.nada && !bloq && KEY.KeyC;
+    const buceo = J.nada && !bloq && (KEY.KeyC || (quiere && (J.camPitch || 0) > .55));
     // nado rápido: con {correr} en la superficie y moviéndose; cuesta luz como el planeo
     const N = MOV.nado, pideCorrer = !!(KEY.ShiftLeft || KEY.ShiftRight || Mando.sprint);
     if (!pideCorrer) J.nadoLibre = true;
@@ -155,8 +155,9 @@ const Mov = (() => {
     const hielo = J.suelo && !J.nada && esHielo(J.x, J.z) && altura(J.x, J.z) < NIVEL_AGUA;   // solo resbala el lago helado (el agua de la nieve), no toda la nieve: como en sueloEnJ
     let tx = dx * vObj, tz = dz * vObj;
     // ---- planeo ----
+    J.tSalidaPlaneo = Math.max(0, (J.tSalidaPlaneo || 0) - dt);
     if (!bloq && !J.suelo && !J.nada && KEY.Space && J.vy < -.8 && J.tSalto > .3 && S.luz > 6 && !J.planeo) { J.planeo = true; Sonido.sfx('planeo'); if (!J.glideEv) { Sis.evento('planear'); J.glideEv = true; } }
-    if (J.planeo && (!KEY.Space || J.suelo || J.nada || S.luz <= 0 || bloq)) J.planeo = false;
+    if (J.planeo && (!KEY.Space || J.suelo || J.nada || S.luz <= 0 || bloq)) { J.planeo = false; J.tSalidaPlaneo = .22; }
     // ---- deslizar: correr y agacharse ----
     if (!bloq && !J.desliza && J.suelo && !J.nada && !J.atq && J.rodando === 0 && KEYP.KeyC && Math.hypot(J.vx, J.vz) > MOV.deslizar.velMin) { J.desliza = true; Sonido.sfx('esquiva'); }
     if (J.planeo) {
@@ -171,7 +172,7 @@ const Mov = (() => {
       if (Math.random() < dt * 30) FX.emit(J.x, J.y + .05, J.z, rnd(-.5, .5), rnd(.3, .9), rnd(-.5, .5), .5, .14, superficie(J.x, J.z) === 'nieve' ? 0xf4f8ff : 0xd8c8a8, .6);
       if (bloq || !KEY.KeyC || !J.suelo || J.nada || Math.hypot(J.vx, J.vz) < D.velFin) J.desliza = false;
     } else {
-      const acel = J.nada ? N.acel : !J.suelo ? MOV.aire : hielo ? MOV.acelHielo : MOV.acel, fren = J.nada ? N.frenado : !J.suelo ? MOV.aire : hielo ? MOV.frenadoHielo : MOV.frenado;
+      const salP = (J.tSalidaPlaneo || 0) > 0, acel = J.nada ? N.acel : !J.suelo ? MOV.aire : hielo ? MOV.acelHielo : MOV.acel, fren = (J.nada ? N.frenado : !J.suelo ? MOV.aire : hielo ? MOV.frenadoHielo : MOV.frenado) * (salP ? .45 : 1);
       const v = Math.hypot(J.vx, J.vz);
       if (J.suelo && quiere && v > MOV.derrape && (tx * J.vx + tz * J.vz) < -.2 * v * Math.hypot(tx, tz)) J.derrape = true;
       acercar(tx, tz, acel, fren, dt);
@@ -205,7 +206,10 @@ const Mov = (() => {
     // ---- corrientes de aire ----
     let up = 0; for (const c of CORR) if (Math.hypot(J.x - c.x, J.z - c.z) < c.r && J.y < altura(c.x, c.z) + (c.alto || 70) && !J.suelo) up = 1;
     // ---- vertical ----
-    if (J.nada) { if (buceo) J.vy = damp(J.vy, J.y > gh + .6 ? -2.8 : 0, 6, dt); else J.vy = damp(J.vy, (NIVEL_AGUA - .42 - J.y) * 3.2, 7, dt); }
+    if (J.nada) {
+      const vB = KEY.KeyC ? -2.8 : -clamp(((J.camPitch || 0) - .45) * 4.2, .7, 2.8);
+      if (buceo) J.vy = damp(J.vy, J.y > gh + .55 ? vB : 0, 6, dt); else J.vy = damp(J.vy, (NIVEL_AGUA - .42 - J.y) * 3.2, 7, dt);
+    }
     else if (J.planeo) J.vy = damp(J.vy, (Sis.planeoPlus() ? -MOV.planeo.caidaMejor : -MOV.planeo.caida) * Sis.planeoMult().caida + up * MOV.planeo.corriente, 4, dt);
     else if (!J.suelo) { J.vy -= MOV.gravedad * dt; if (up) J.vy = Math.min(J.vy + 48 * dt, 9); }
     if (up) S.luz = Math.min(Sis.luzMax(), S.luz + MOV.regen.corriente * dt);

@@ -5,7 +5,7 @@
 "use strict";
 /* Ganancia de salida, volúmenes de canal y alcance posicional. La mezcla se comprueba con herramientas/audio.mjs;
    las grabaciones de revisión permiten valorar la composición y el balance además de sus niveles. */
-const AUDIO = { salida: 1.6, limite: -3, musica: .9, ambiente: .65, locucion: .65, sala: .38, coro: .035, motivo: .065, posicional: { ref: 5, max: 90, caida: 1.1 }, voz: .028 };
+const AUDIO = { salida: 1.6, limite: -3, musica: .9, ambiente: .65, locucion: .65, sala: .38, coro: .035, motivo: .065, posicional: { ref: 5, max: 90, caida: 1.1 }, voz: .022 };
 
 const Sonido = (() => {
   let ctx, master, gM, gE, gA, gV, rev, revM, revA, ruido, listo = false, tVoz = 0, pausado = false;
@@ -16,9 +16,10 @@ const Sonido = (() => {
     if (listo) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = AUDIO.salida;
+    const calidez = ctx.createBiquadFilter(); calidez.type = 'highshelf'; calidez.frequency.value = 3400; calidez.gain.value = -3.5;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 2.5; comp.knee.value = 18; comp.attack.value = .008; comp.release.value = .25;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = AUDIO.limite; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .12;
-    master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
+    master.connect(calidez); calidez.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     gM = ctx.createGain(); gE = ctx.createGain(); gA = ctx.createGain(); gV = ctx.createGain();
     gM.connect(master); gE.connect(master); gA.connect(master); gV.connect(master);
     const L = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, L, ctx.sampleRate);
@@ -94,12 +95,19 @@ const Sonido = (() => {
     if (L.positionX) { L.positionX.value = _p.x; L.positionY.value = _p.y; L.positionZ.value = _p.z; L.forwardX.value = _f.x; L.forwardY.value = _f.y; L.forwardZ.value = _f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
     else { L.setPosition(_p.x, _p.y, _p.z); L.setOrientation(_f.x, _f.y, _f.z, 0, 1, 0); }
   }
-  /* voz silabeada de un habitante (p: base en semitonos, timbre y formante) */
+  /* voz silabeada de un habitante (p: base en semitonos, timbre y formante), suavizada sin aspereza */
   function voz(p) {
-    if (!listo) return; p = p || { base: 62, formante: 1100 }; const t = ctx.currentTime;
-    if (t < tVoz) return; tVoz = t + .09;
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(hz(p.base + rnd(-1.5, 1.5)), t); o.frequency.linearRampToValueAtTime(hz(p.base + rnd(-1, 1)), t + .09);
-    f.type = 'lowpass'; f.frequency.value = p.formante || 1100; f.Q.value = .7; env(g, t, .015, .09, AUDIO.voz); o.connect(f); f.connect(g); g.connect(gE); o.start(t); o.stop(t + .12);
+    if (!listo) return; p = p || { base: 60, formante: 820 }; const t = ctx.currentTime;
+    if (t < tVoz) return; tVoz = t + .105;
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    const f0 = hz((p.base || 60) + rnd(-1.1, 1.1)), f1 = hz((p.base || 60) + rnd(-.8, .8));
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + .11);
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(f0 * .5, t); o2.frequency.linearRampToValueAtTime(f1 * .5, t + .11);
+    f.type = 'lowpass'; f.frequency.value = Math.min(920, (p.formante || 820) * .82); f.Q.value = .5;
+    env(g, t, .024, .11, AUDIO.voz);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(gE);
+    if (salaG) { const r = ctx.createGain(); r.gain.value = .18; g.connect(r); r.connect(salaG); }
+    o.start(t); o2.start(t); o.stop(t + .15); o2.stop(t + .15);
   }
 
   /* --- bucle musical y ambiente: llamar cada fotograma --- */
