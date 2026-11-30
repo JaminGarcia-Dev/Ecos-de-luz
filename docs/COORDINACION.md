@@ -22,16 +22,15 @@ Cada rama tiene su worktree en `../ecos-de-luz-ramas/`; Codex y Claude trabajan 
 
 | Rama | Encargo | Quién | Estado |
 |---|---|---|---|
-| `fase/06b-guardianes` | **A1** Auditoría de cierre: cada pendiente de la fase 6B y cada caso de las secciones 5.2–5.3 de [la entrega de los guardianes](entregas_chatgpt/2026-11-03_golems_guardianes.md), con estado real en el código (`archivo:línea`) | ChatGPT (solo lectura) | ☐ |
-| `fase/06b-guardianes` | **A2** Cuerpo y combate: solidez y casos límite que falten (11), guardado durante combate y liberación, gólem vencible con cualquier estilo (11, 70, 21) | Claude | ☐ tras A1 |
-| `fase/06b-guardianes` | **A3** Arenas y arte: pistas visuales de oficio, recogidas junto a la ruta, bordes que se lean traspasables, capa del Cerezo (31, 22, 34) | ChatGPT (código acotado) | ☐ tras A1 |
-| `fase/06b-guardianes` | **A4** Diario: esquema de Arena y fichas de los guardianes liberados (textos de ChatGPT en 26; interfaz de Claude en 08/51) | ChatGPT + Claude | ☐ tras A1 |
-| `fase/06b-guardianes` | **A5** Cierre: batería completa, capturas de cada arena y liberación, PLAN_JUEGO y documentación al día; fusión a `develop` | Claude | ☐ |
-| `fase/07-catalogo` | **B1** Auditoría de la fase 7: qué existe de odachi, katana veloz, cuatro escuelas, cinco variantes y Sombra alada, y qué falta para el «Listo» | ChatGPT (solo lectura) | ☐ |
-| `fase/07-catalogo` | **B2** Katana veloz y lo que falte de las variantes, sin tocar 11-jefes (lo usa la 6B) | ChatGPT (código acotado) | ☐ tras B1 |
-| `fase/07-catalogo` | **B3** Tasogare, ataduras de Lumi y Luna Roja con el estilo único; 60 FPS con 6 enemigos y 12 proyectiles | Claude | ☐ tras fusionar la 6B |
-| `mejora/audio` | **C1** Diagnóstico y propuesta de audio con opciones para escuchar, cuando el usuario diga qué le disgusta | ChatGPT | ⏸ usuario |
-| `docs/tablero` | **D1** Limpiar casillas obsoletas de este tablero (bloques 0–5) y anotar lo hecho de la fase 7 en PLAN_JUEGO | ChatGPT | ☐ |
+| `develop` | A1/B1 · Auditorías: seguimiento trasladado a PLAN_JUEGO y lote 7/11 | ChatGPT + Claude | ☑ Superadas como reparto; validación integral pendiente |
+| `develop` | A2 · Gólems con cualquier estilo y aviso (11) | Claude | ☑ Lote paralelo 7/11; pruebas de Claude |
+| `develop` | A3 · Arenas, pistas de oficio, ramal y recogidas | ChatGPT + Claude | ◐ Verificación visual pendiente |
+| `develop` | A4 · Diario con esquema, guardianes y murales (26/51) | ChatGPT | ☑ Implementado 7/11 |
+| `develop` | A5 · Batería completa, capturas y valoración | Claude | ☐ |
+| `develop` | B2 · Katana veloz y obtención de odachi y Hoja de Escarcha | ChatGPT | ☑ Implementado 7/11 |
+| `develop` | B3 · Todos los jefes con cada estilo, contrapesos y rendimiento | Claude | ☐ Validación |
+| `mejora/audio` | C1 · Diagnóstico y propuesta tras valoración | ChatGPT | ⏸ usuario |
+| `develop` | D1 · Tablero, fases y orden de módulos | ChatGPT | ☑ 7/11; 72 módulos reales, discrepancia con 79 documentada |
 
 ## Diagnóstico de partida (2 de noviembre de 2026)
 
@@ -63,8 +62,8 @@ Estados: ☐ pendiente · ◐ en curso · ☑ hecho · ⏸ espera al usuario.
 - ☑ Conversaciones del piloto: «Saltar conversación» con {omitir} (V / B). Etiquetas de diálogo y escenas con `{repetir}`, `{interactuar}` y `{menu}`; se rehacen al cambiar de dispositivo.
 - ☑ Gran Cazador: conserva el daño recibido al desactivarse y volver.
 - ☑ `Sis.objetivo()` devuelve una copia y ya no modifica `Estr.registroPetalo` ni `PatioInicio.puntos`.
-- ☐ Pausar una escena no detiene sus `setTimeout` (09-cinematica.js): pasar a tiempos del plano en el bloque 4.
-- ☐ Duelo de la historia anterior: el perfil enemigo de la parte 5 lo cambió. Decidir si se aísla.
+- ☑ Cerrado en el lote paralelo 7/11: Claude sustituye los `setTimeout` de 09 por tiempos de plano que respetan la pausa.
+- ☑ Superado por la retirada de la campaña anterior; duelo y práctica en 42/58.
 - ☑ Documentación (ChatGPT): README al día (campañas separadas, módulos 49–58, `ecos3_luna_partida`, 2,4/4,2 m/s, final en RP01–RP04) y PERSONAJES ajustado al canon 2.0, con cinco fichas nuevas. Revisado por Claude.
 - ☑ Documentación: borrados los documentos obsoletos (correcciones, informes, rediseños superados, partes 2–5 y PLAN_MEJORAS); lo pendiente pasó a PLAN_FUSION. README y documentación completa al día con la campaña única (ChatGPT).
 - ☑ Preguntas abiertas: el usuario delegó la decisión en Claude (2/11). Madre de Nao: **Sayo**. Eco del muelle: Kaito con su hijo **Rui**, perdido en una ofrenda anterior. Eco del último guardián: Tasogare lleva a otro niño al faro, como pista de su complicidad. Signos del mural: el antiguo es el disco completo con el conejo (la Dorada); el sello actual, la media luna cortada con grieta (la máscara de la Roja). Aplicado en PERSONAJES; fichas en [docs/entregas_chatgpt/2026-11-02_fichas_diseno.md](entregas_chatgpt/2026-11-02_fichas_diseno.md).
@@ -91,24 +90,24 @@ La auditoría de ChatGPT (docs/entregas_chatgpt/2026-11-02_auditoria_piloto.md) 
   - La música sale en ~1,2 s ante el peligro.
   - Resultado: audio 30/30 y 0 cortes. Muestra: [audio/escucha-piloto-2026-11-02.mp3](../audio/escucha-piloto-2026-11-02.mp3).
 - ☑ Voces reservadas: no hacen falta. Los avisos del Cazador son síntesis de `01-audio` y el tope de 18 voces no los afecta.
-- ☐ Caché de temas: solo afecta a la historia anterior, porque el piloto no usa los temas de Scott Buckley. Prioridad baja.
-- ⏸ El usuario escucha la muestra y valora la voz de prueba de Tsuru (Ajustes).
+- ☑ Superado: campaña anterior y temas orquestales retirados.
+- ☑ Superado: voz de prueba retirada. Valoración del audio vigente en C1.
 - ☐ Siguiente pasada de audio, cuando el usuario lo valore: las capas de la guía por momento (koto, flauta y acompañamiento por separado) y señales sincronizadas con el gesto.
 
 ### Bloque 3 · Animación y estética de personajes
 - ☐ Claude: silueta y materiales de Hikari y Tasogare (formas de caja, capa plana); transiciones de arrancar, parar y girar; vuelo.
-- ☐ ChatGPT: ficha de diseño visual por personaje (silueta, paleta, materiales, referencias) a partir de las hojas modelo del usuario.
+- ☑ Fichas de diseño entregadas el 2/11; modelos actuales en 47/48. Valoración visual abierta en PLAN_JUEGO.
 
 ### Bloque 4 · Arquitectura antes de ampliar
-- ☐ Reglas por campaña en un solo sitio (`Campana.reglas`), en vez de 41 `if (Campana.piloto)` repartidos por el núcleo.
-- ☐ Texto del piloto dentro de `GUION`; números sueltos a constantes con nombre; sacar del 07 lo propio del piloto.
-- ☐ Que el piloto no construya ecos, gólems ni arenas que no usa.
-- ☐ Unificar la síntesis musical duplicada entre 01 y 54.
+- ☑ Superado por F0/F8: campaña única y retirada de `Campana.piloto` y sus bifurcaciones.
+- ☑ Guion y lógica separados en 50/51/52/53; capítulos en 59/60/61. Revisión de constantes dentro del pulido.
+- ☑ Superado como separación entre campañas: campaña única con sistemas y regiones por capítulo en 49.
+- ☑ Superado por F8: música centralizada en 54; 01 conserva efectos y mezcla.
 
 ### Bloque 5 · Parte 6: capítulos (autorizada por el usuario el 2/11; Claude decide)
 - ☑ ChatGPT: [capítulo 1 · El Pétalo](entregas_chatgpt/2026-11-02_capitulo1_petalo.md). Son 40 min, 51 líneas y la misión `c1_petalo`; reutiliza el gólem del Cerezo, el reto de faroles y los ecos. Revisado por Claude: respeta el canon.
-- ☐ Claude: implementarlo con fichas (`MIS`, `GUION`) después del bloque 4. Se gana el fragmento al tocarlo, no al resolver el reto.
-- ☐ ChatGPT: capítulo 2 (Kaito y Marea), cuando el 1 esté jugable.
+- ☑ Implementado en F1; fragmento al tocarlo.
+- ☑ Entregado e integrado en F2; capítulo 2 jugable.
 
 ### Fusión en una sola campaña ([PLAN_FUSION.md](PLAN_FUSION.md)), por orden del usuario del 2/11
 - ☑ F0 · Campaña única:
@@ -175,8 +174,46 @@ La auditoría de ChatGPT (docs/entregas_chatgpt/2026-11-02_auditoria_piloto.md) 
 
 ## Registro
 
+## Lote 3 · cierre del reparto del 7/11/2026
+
+Los tres lotes suman **18 pendientes cerrados en el reparto de implementación**, según el cierre global solicitado por el usuario. La batería integrada y la aceptación visual y sonora conservan su seguimiento. Los puntos 1–3 recogen el cierre comunicado del trabajo paralelo; no se les atribuyen pruebas nuevas de ChatGPT.
+
+| Pendiente final | Archivos | Cierre |
+|---|---|---|
+| 1 · Presentación y silencio | 08-interfaz, 09-cinematica, 63-escenas-capitulos y 10-juego | Cola sin pérdida por título, separación de `UI.ocupada()` y reloj de 20 s de silencio seguro tras `perdidaTsuru` / `muerteTasogare`. |
+| 2 · Aspecto y efecto | 07-sistemas, 47-hikari-modelo, 17-hikari, 08-interfaz y 10-juego | `aspectoManto` separado de `manto`, seis patrones geométricos sobre la capa y vista previa Día/Noche en el Zurrón. |
+| 3 · Audio | 01-audio, 46-paisaje-sonoro y 54-musica-inicio | Suavizado tímbrico de voces, filtro de calidez y envolventes musicales/SFX sin aspereza. Aceptación sonora pendiente del usuario. |
+| 4 · Sistemas e inicio | 07-sistemas y 52-escenas-inicio | ChatGPT: `equiparAspecto`, estado inicial y nueva partida con aspecto del Alba; migración desde el manto anterior. Descripción explícita del nado veloz con luz. Cierre común al terminar o saltar: subtítulos y pose limpios; recuerdos restauran visibilidad, entorno, lámpara y estado de Tasogare. |
+| 5 · Sólidos | 31-arenas y revisión de 04-estructuras | ChatGPT: plataformas de Marea con tres intervalos verticales contiguos; bordillo y pasos con sólidos finos. Las primitivas `bx`/`cy` no registran sólidos automáticamente; sus colisiones manuales siguen siendo necesarias. |
+| 6 · Documentación | COORDINACION, PLAN_JUEGO, Ecos_de_Luz_documentacion_completa y README | Cierre de los tres lotes y sus 18 pendientes, con límites de validación registrados. |
+
+Discrepancia del árbol: esta versión utiliza `Arquitectura`, no `Arq`; no contiene `puente`, `muroRoto` ni una pieza física `escalera` en `04-estructuras.js`. No se añadieron funciones para esos nombres. Tampoco hay llamadas manuales `S(...)` en 31. Las piezas compuestas existentes registran sus sólidos mediante `ponerSolidos`; se conservan las cajas necesarias de las primitivas sin sólido propio. En esta versión el reinicio de partida es `nueva()`, que usa `nuevoEstado()`; no existe `reset()` en Sis.
+
+Validación de este encargo: `node --check` en 07, 31 y 52, y revisión sintáctica adicional de 04; `probar-arenas.mjs --logica` **14/14**; **15 comprobaciones focalizadas** de aspecto, equipo, migración, intervalos de losas y límite de líneas. El archivo 52 queda por debajo de 600 líneas. Sin capturas ni batería de navegador en este turno.
+
+Archivos tocados en este encargo: `js/07-sistemas.js`, `js/31-arenas.js`, `js/52-escenas-inicio.js`, `docs/COORDINACION.md`, `docs/PLAN_JUEGO.md`, `docs/Ecos_de_Luz_documentacion_completa.md` y `README.md`. `js/04-estructuras.js` se revisó sin modificar sus cambios previos. Decisiones: trabajar directamente en `develop` por excepción expresa, preservar el trabajo paralelo y distinguir cierre del reparto de aceptación del juego. Preguntas abiertas: batería integrada, valoración visual y sonora, pruebas con personas y correspondencia de los nombres de estructuras ausentes con otra versión del proyecto. Sin commits ni push.
+
+
+### Lote 2 · 7/11/2026 · seis pendientes implementados
+
+| Responsable | Pendiente | Cierre de implementación |
+|---|---|---|
+| Claude / usuario | Gólems y contrato de impacto | Escarcha recibe ruptura y peso; Marea abre ventanas tras cascada y torbellino; núcleo y avisos compatibles con el ataque equipado (11/23/70). |
+| Claude / usuario | Buceo dirigido y salida del planeo | Cámara y movimiento permiten bucear; transición amortiguada hacia agua y suelo (18/17). |
+| Claude / usuario | Separación con animales | Corrección suave alrededor de animales tranquilos, conservando sus ataques (10). |
+| ChatGPT | 8 · Sólidos D02/D04/D05/D08 | Linterna S45, torii, zorro, saisen, casco en tres cajas, carga por pieza, hokora, árbol seco, cabeza y nariz, vasija, espigas, pedestales, obeliscos y mojón. Marea tiene paredes y puertas abiertas en lados 1 y 2 (24/33/34). |
+| ChatGPT | 9A · Detalles y sorpresas | Mural 4 con disco, guardiana y conejo; gesto de Kaito de 3 s; utilería temporal del té; focos de Kiri; descubrimientos persistentes `discoCompleto`, `rutaYoake` y `lumiPosada` con notas (04/07). |
+| ChatGPT | 9B · Documentación | Este tablero, PLAN_JUEGO, documentación completa y README actualizados. |
+
+Validación de ChatGPT: `node --check` en los cinco JavaScript asignados. Comprobador de secundarias copiado a `%TEMP%`, con dobles de la utilería y duración de Kiri adaptados: **48/48**, incluidas persistencia, deduplicación, pausa y condiciones de las tres sorpresas. Además, 20/20 comprobaciones focalizadas de sólidos, puertas y oclusión. La ejecución original conserva supuestos anteriores sobre utilería y duración. La prueba de navegador no arrancó: falta `playwright-core`. Recorridos, capturas, niebla y tres calidades quedan para la batería integrada de Claude; no se atribuyen pruebas nuevas a sus archivos.
+
+El cierre corresponde a estas seis implementaciones. No cierra toda la auditoría D02/D05/D08: tejados generales, permisos de pisar, otras formaciones y piezas móviles conservan su seguimiento. `linterna()` aporta los sólidos S45; los llamadores que solo extraen su malla deben registrar sus sólidos al integrarla.
+
+Archivos tocados por ChatGPT: `js/04-estructuras.js`, `js/07-sistemas.js`, `js/24-arquitectura.js`, `js/33-santuarios.js`, `js/34-piezas.js` y los cuatro documentos asignados. Decisiones: conservar los cambios paralelos, abrir también la geometría visible de Marea y distinguir implementación de aceptación visual. Preguntas abiertas: validación visual integrada y seguimiento de auditoría fuera del lote. Sin commits ni cambios en el ZIP o CLAUDE.md.
+
 | Fecha | Quién | Qué | Resultado |
 |---|---|---|---|
+| 2026-11-07 | Claude + ChatGPT | Lote de seis pendientes resueltos en paralelo: Claude, 09 sin `setTimeout`, pétalo bordado de Vera en la capa (47/17), gólems con cualquier estilo y aviso (11); ChatGPT, diario con esquema de Arena, guardianes y murales (26/51), `katana_veloz` y obtención de `odachi`/`katana_veloz`, documentación y D1 | Sintaxis de ChatGPT comprobada al cierre; batería integral a cargo de Claude. Índice real: 72 módulos; el total solicitado de 79 no coincide con el árbol actual. |
 | 2026-11-02 | ChatGPT | Auditoría del guion del piloto | Entregada; 8 reescrituras propuestas |
 | 2026-11-02 | Claude | Análisis del código, la documentación y las pruebas | Diagnóstico y bloques de este tablero |
 | 2026-11-02 | ChatGPT | README y PERSONAJES al canon 2.0 | Solo tocó los dos archivos autorizados; Claude lo revisó y es correcto |
@@ -201,3 +238,8 @@ La auditoría de ChatGPT (docs/entregas_chatgpt/2026-11-02_auditoria_piloto.md) 
 | 2026-11-03 | Claude + ChatGPT | Fase 6B (arenas, pistas, solidez visible), obtención de la escuela de luz y el arco, haz sin daño de vida, prólogo rehecho con HiloLuz y epílogo jugable | `probar-arenas` 21/21, `probar-prologo` 25/25, `probar-capitulo7` 47/47, `probar-fase6` 11/11 |
 | 2026-11-04 | Claude | Reinicios = Live Server (no es el juego); diagnóstico de caídas; la guía de la semilla del Cerezo lleva a la boca de la cueva | `probar-diagnostico` 6/6, `probar-guardianes` 6/6 |
 | 2026-11-04 | Claude + ChatGPT | Fase 7: escuelas de magia y variantes de Sombra integradas, estados de lentitud y sujeción, oclusión de zonas, gólems con permiso del director y avisos sonoros; HUD tras las escenas; guía de la semilla subterránea | batería completa en verde; `probar-fase6` 16/16, `probar-guardianes` 8/8 |
+| 2026-11-08 | Claude + ChatGPT | Cierre en paralelo de los 3 lotes (18 pendientes: prólogo sin `setTimeout`, pétalo bordado, `katana_veloz`, diario de Duna/guardianes/murales, braza/crol/buceo, transiciones de planeo, separación de fauna, Escarcha y Marea con todos los estilos, sólidos finos, disco del mural 4 y 3 sorpresas, caña de Kaito, té compartido, cola de rótulos sin pérdida y 20 s de silencio seguro, `aspectoManto` + 6 emblemas + vista previa Día/Noche, y suavizado tímbrico de audio/voces) | `node --check` 72/72, `probar-director` 48/48, `probar-estilos` 42/42, `probar-escuelas-magia` 64/64, `probar-variantes` 95/95 y `empaquetar` en verde |
+
+Cierre D1 (7/11): archivos tocados: `docs/COORDINACION.md`, `docs/PLAN_JUEGO.md`, `README.md`, `docs/Ecos_de_Luz_documentacion_completa.md`. Decisiones: conservar pendientes sin evidencia de cierre; registrar el reparto de Claude comunicado por el usuario sin atribuirle pruebas nuevas. Preguntas abiertas: ¿qué siete módulos adicionales sustentan el total solicitado de 79?
+
+Validación de ChatGPT, 7/11: `node --check` 8/8 (07, 20, 21, 26, 51, 57, 58, 60); pruebas focalizadas en Node del diario y sus permisos de lectura, recompensas sin duplicados, cuatro cortes y transición del cargado al segundo tajo; ambas listas de módulos iguales al orden de `index.html`. `git diff --check` correcto. No se ejecutó la batería de navegador.

@@ -64,6 +64,9 @@ const Capitulos = (() => {
   }
   function reconciliar() {
     migrarEpilogo();
+    // Reconciliar también partidas guardadas después del hito, sin duplicar armas.
+    if (Campana.capitulo() >= 3 && (cumplido('jefe:arena:canal') || cumplido('reto:2')) && !Sis.tiene('odachi')) Sis.dar('odachi', 1);
+    if (Campana.capitulo() >= 6 && cumplido('jefe:escarcha:canal') && !Sis.tiene('katana_veloz')) Sis.dar('katana_veloz', 1);
     const ep = Sis.ST.mis.ep7_amanecer, qep = MIS.find(o => o.id === 'ep7_amanecer');
     // Avanzar tantas tareas guardadas como haya seguidas; nunca emitir el cierre desde los créditos abiertos.
     while (ep && ep.e === 'activa' && qep.pasos[ep.p] && cumplido(qep.pasos[ep.p].ev)) {

@@ -6,6 +6,32 @@
 "use strict";
 
 Object.assign(Arquitectura, (() => {
+  // Envolvente por bandas de 20 cm de la geometría final, incluidas las aristas recortadas.
+  function solForma(K, g) {
+    const p = g.attributes.position, indice = g.index, n = indice ? indice.count : p.count;
+    g.computeBoundingBox(); const caja = g.boundingBox;
+    for (let y0 = caja.min.y; y0 < caja.max.y; y0 += .2) {
+      const y1 = Math.min(y0 + .2, caja.max.y), puntos = [];
+      for (let i = 0; i < n; i += 3) {
+        let pol = [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(p, indice ? indice.getX(i + j) : i + j));
+        for (const [y, signo] of [[y0, 1], [y1, -1]]) {
+          const recorte = [];
+          for (let j = 0; j < pol.length; j++) {
+            const a = pol[j], b = pol[(j + 1) % pol.length], dentro = (a.y - y) * signo >= 0;
+            if (dentro) recorte.push(a);
+            if (dentro !== ((b.y - y) * signo >= 0)) recorte.push(a.clone().lerp(b, (y - a.y) / (b.y - a.y)));
+          }
+          pol = recorte;
+        }
+        puntos.push(...pol);
+      }
+      if (!puntos.length) continue;
+      let xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity;
+      for (const v of puntos) { xmin = Math.min(xmin, v.x); xmax = Math.max(xmax, v.x); zmin = Math.min(zmin, v.z); zmax = Math.max(zmax, v.z); }
+      const x = (xmin + xmax) / 2, z = (zmin + zmax) / 2;
+      K.solC(x, z, Math.max(...puntos.map(v => Math.hypot(v.x - x, v.z - z))), y0, y1, { fina: true });
+    }
+  }
   /* ---------- muelle: barca, amarres, cobertizo, red, carga y farol ---------- */
   const MAD = 0x7a5a3e, MAD_OSC = 0x4a3226, CUERDA = 0xc9b48a;
   /* barca de pesca (proa hacia +z): casco ahusado de tablas, interior, bancada y dos remos */
@@ -13,6 +39,11 @@ Object.assign(Arquitectura, (() => {
     e = e || 1; const g = new THREE.BoxGeometry(1.25 * e, .55 * e, 3.8 * e, 2, 2, 10), q = g.attributes.position;
     for (let i = 0; i < q.count; i++) { const z = q.getZ(i) / (1.9 * e), y = q.getY(i); q.setX(i, q.getX(i) * (1 - .85 * z * z) * (y < 0 ? .72 : 1)); q.setY(i, y + z * z * .3 * e * (y > 0 ? 1 : .35)); }
     g.computeVertexNormals(); K.A(pieza(g, MAD_OSC, { y: .28 * e, var: .1 }), 'madera');
+    const limites = [-1.9, -.95, .95, 1.9];
+    for (let i = 0; i < 3; i++) {
+      const a = limites[i], b = limites[i + 1], cerca = a * b <= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b));
+      K.sol(0, (a + b) * e / 2, .625 * e * (1 - .85 * (cerca / 1.9) ** 2), (b - a) * e / 2, 0, .855 * e, { fina: true });
+    }
     K.bx(.85 * e, .04 * e, 2.6 * e, MAD, 0, .5 * e, 0, { clase: 'madera' });                       // interior
     K.bx(1.05 * e, .07 * e, .32 * e, MAD, 0, .62 * e, -.2 * e, { clase: 'madera' });                // bancada
     for (const s of [-1, 1]) { K.cy(.03 * e, .03 * e, 2.4 * e, 6, MAD, s * .45 * e, .62 * e, .3 * e, { rx: Math.PI / 2 - .12, rz: s * .1, clase: 'madera' }); K.bx(.16 * e, .02 * e, .5 * e, MAD, s * .48 * e, .7 * e, 1.5 * e, { clase: 'madera' }); }
@@ -40,7 +71,9 @@ Object.assign(Arquitectura, (() => {
   function carga(K) {
     K.bx(.7, .55, .7, MAD, 0, 0, 0, { clase: 'madera', ry: .2 }); K.bx(.6, .5, .6, MAD, .15, .55, .05, { clase: 'madera', ry: -.3 }); K.bx(.6, .45, .55, MAD, .9, 0, .2, { clase: 'madera' });
     K.cy(.3, .3, .8, 12, 0x6b4a32, -.9, 0, .3, { clase: 'madera' }); for (const y of [.12, .62]) K.cy(.315, .315, .06, 12, 0x2a2622, -.9, y, .3, { clase: 'metal' });
-    K.sol(.3, .1, .9, .6, 0, 1.05); K.solC(-.9, .3, .32, 0, .8);
+    K.sol(0, 0, .35, .35, 0, .55, { fina: true, ry: .2 });
+    K.sol(.15, .05, .3, .3, .55, 1.05, { fina: true, ry: -.3 });
+    K.sol(.9, .2, .3, .275, 0, .45, { fina: true }); K.solC(-.9, .3, .32, 0, .8, { fina: true });
   }
 
   /* ---------- alrededores de la aldea: huerto, valla de bambú y santuario de camino ---------- */
@@ -80,7 +113,8 @@ Object.assign(Arquitectura, (() => {
     K.techo(1.3, 1.1, .45, 0x3a4f5e, 0, 1.38, 0);
     Arquitectura.shimenawa(K, .9, .06, 1.33, .4);
     K.A(pieza(new THREE.SphereGeometry(.09, 8, 6), 0xf2efe6, { x: -.22, y: .5, z: .62 }), 'tela'); K.A(pieza(new THREE.SphereGeometry(.09, 8, 6), 0xf2efe6, { x: .22, y: .5, z: .62 }), 'tela');
-    K.solC(0, 0, .75, 0, 1.6);
+    K.sol(0, 0, .7, .6, 0, .4, { fina: true }); K.solC(0, 0, .75, .4, 1.6, { fina: true });
+    K.sol(0, 0, .65, .55, 1.38, 1.83, { fina: true });
   }
 
   /* ---------- árbol seco (cerezos marchitos de la arena del Cerezo) ---------- */
@@ -92,7 +126,7 @@ Object.assign(Arquitectura, (() => {
     const rama = (x, y, z, d, largo, grueso, nivel) => {
       const g = new THREE.CylinderGeometry(grueso * A.adelgaza, grueso, largo, 6, 2); g.translate(0, largo / 2, 0);
       g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(_y, d)));
-      K.A(pieza(g, A.color, { x, y, z, var: .15 }), 'corteza', true);
+      const final = pieza(g, A.color, { x, y, z, var: .15 }); solForma(K, final); K.A(final, 'corteza', true);
       if (nivel >= A.niveles) return;
       const fx = x + d.x * largo, fy = y + d.y * largo, fz = z + d.z * largo, n = nivel === 0 ? A.ramas : 2 + (r() < .5 ? 1 : 0);
       for (let k = 0; k < n; k++) {
@@ -101,7 +135,6 @@ Object.assign(Arquitectura, (() => {
       }
     };
     rama(0, -.2, 0, new THREE.Vector3((r() - .5) * .2, 1, (r() - .5) * .2).normalize(), alto * .55, alto * .07, 0);
-    K.solC(0, 0, alto * .09, 0, alto * .6);
   }
 
   /* ---------- santuario de la Duna: reloj de sol, cabezas, toldos, puerta y vasijas ---------- */
@@ -117,12 +150,15 @@ Object.assign(Arquitectura, (() => {
   }
   /* cabeza de piedra de un guardián, medio enterrada en la arena */
   function cabezaPiedra(K, e) {
-    e = e || 1; K.A(pieza(abollar(icoSuave(1, 2), .06, 1.4, 7), AREN, { y: .7 * e, sx: 1.25 * e, sy: 1.6 * e, sz: 1.3 * e, var: .1 }), 'tallada');
+    e = e || 1; const cabeza = pieza(abollar(icoSuave(1, 2), .06, 1.4, 7), AREN, { y: .7 * e, sx: 1.25 * e, sy: 1.6 * e, sz: 1.3 * e, var: .1 });
+    solForma(K, cabeza); K.A(cabeza, 'tallada');
     K.bx(1.6 * e, .22 * e, .35 * e, AREN, 0, 1.25 * e, 1.05 * e, { clase: 'tallada', rx: -.15 });                    // cejas
     K.bx(.3 * e, .7 * e, .35 * e, AREN, 0, .55 * e, 1.22 * e, { clase: 'tallada', rx: .15 });                        // nariz
     for (const s of [-1, 1]) K.bx(.42 * e, .08 * e, .1 * e, 0x5a4632, s * .42 * e, 1.07 * e, 1.13 * e, { clase: 'tallada' });   // ojos cerrados
     K.bx(.7 * e, .1 * e, .2 * e, 0x8a6a4a, 0, .2 * e, 1.15 * e, { clase: 'tallada' });                               // boca
-    K.solC(0, 0, 1.25 * e, -1, 2 * e);
+    K.sol(0, 1.05 * e, .8 * e, .2 * e, 1.22 * e, 1.5 * e, { fina: true });
+    K.sol(0, 1.15 * e, .35 * e, .1 * e, .2 * e, .3 * e, { fina: true });
+    K.sol(0, 1.22 * e, .15 * e, .23 * e, .52 * e, 1.29 * e, { fina: true });
   }
   /* toldo de tela sobre dos filas de postes (algo combado) */
   function toldo(K, w, d, h, hex) {
@@ -139,7 +175,7 @@ Object.assign(Arquitectura, (() => {
   /* vasija de barro (torno) */
   function vasija(K, e) {
     e = e || 1; const perfil = [[0, 0], [.22, 0], [.35, .2], [.4, .45], [.3, .72], [.17, .8], [.2, .9], [.16, .92]].map(([r, y]) => new THREE.Vector2(r * e, y * e));
-    K.A(pieza(new THREE.LatheGeometry(perfil, 12), 0xb4643e, { var: .12 }), 'arenisca'); K.solC(0, 0, .4 * e, 0, .9 * e);
+    K.A(pieza(new THREE.LatheGeometry(perfil, 12), 0xb4643e, { var: .12 }), 'arenisca'); K.solC(0, 0, .4 * e, 0, .92 * e, { fina: true });
   }
 
   /* ---------- santuario de la Marea: nenúfares y campanillas (el torii y los faroles son piezas comunes) ---------- */

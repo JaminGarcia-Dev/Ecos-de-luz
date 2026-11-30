@@ -5,7 +5,7 @@ const PROGRESION_ENEMIGA = {
   pesos: { nivel: .6, equipo: .25, mejoras: .15 },
   limites: { pradera: .2, sakura: .45, marea: .65, duna: .8, kiri: 1, faro: 1, practica: 1 },
   crecimiento: { vida: .25, daño: .15, equilibrio: .2 },
-  armas: { katana: 1 / 3, escuela: 1 / 3, naginata: 2 / 3, arco: 2 / 3, escuela_viento: 2 / 3, escuela_brasa: 1, escuela_escarcha: 1, escuela_oscuridad: 1, odachi: 1 },
+  armas: { katana: 1 / 3, escuela: 1 / 3, naginata: 2 / 3, arco: 2 / 3, escuela_viento: 2 / 3, escuela_brasa: 1, escuela_escarcha: 1, escuela_oscuridad: 1, odachi: 1, katana_veloz: 1 },
   rangos: [.35, .7]
 };
 const ProgresionEnemiga = (() => {

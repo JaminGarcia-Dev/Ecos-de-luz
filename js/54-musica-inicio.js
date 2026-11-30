@@ -66,9 +66,9 @@ const MusicaInicio = (() => {
     s.connect(fl); fl.connect(g); enviar(g, 0, canal); seguir(s, t, a + d, [fl, g]);
   }
   function koto(f, t, v) {
-    tono(f, t, .004, 2.2, v, 'triangle', .7);
-    tono(f * 2.003, t, .004, .9, v * .35);
-    soplo(f * 3, t, .002, .06, v * .5, 2);
+    tono(f, t, .008, 2.2, v, 'triangle', .7);
+    tono(f * 2.003, t, .008, .9, v * .28);
+    soplo(f * 2.4, t, .006, .055, v * .32, 1.8);
   }
   function taiko(t, acento) {
     const T = C.combate.taiko, o = ctx.createOscillator(), g = ctx.createGain();
@@ -113,12 +113,13 @@ const MusicaInicio = (() => {
     }
   }
   function shaku(f, t, dur, v) {
-    const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
-    o.frequency.setValueAtTime(f * .985, t); o.frequency.exponentialRampToValueAtTime(f, t + .25);
-    lfo.frequency.value = 5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .012, t + dur * .7); lfo.connect(lg); lg.connect(o.frequency);
-    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .5); g.gain.setValueAtTime(v, t + dur - .8); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); const r = enviar(g, .8); seguir(o, t, dur, [g, r]); seguir(lfo, t, dur, [lg]);
-    soplo(f * 2, t, .4, dur - .4, v * .35, 6);
+    const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+    o.type = 'triangle'; fl.type = 'lowpass'; fl.frequency.value = f * 2.6; fl.Q.value = .6;
+    o.frequency.setValueAtTime(f * .985, t); o.frequency.exponentialRampToValueAtTime(f, t + .28);
+    lfo.frequency.value = 4.8; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .011, t + dur * .7); lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .55); g.gain.setValueAtTime(v, t + dur - .85); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(fl); fl.connect(g); const r = enviar(g, .8); seguir(o, t, dur, [fl, g, r]); seguir(lfo, t, dur, [lg]);
+    soplo(f * 1.9, t, .45, dur - .45, v * .24, 4.5);
   }
   function pad(fs, t, dur, v, filtro) {
     for (const f of fs) for (const det of [-6, 6]) {

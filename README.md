@@ -1,6 +1,6 @@
 # Ecos de Luz — Beta jugable
 
-**Estado: 2 de noviembre de 2026.** Aventura de exploración y acción con estética japonesa. Una sola campaña, desde el prólogo hasta los capítulos 1–7, con epílogo jugable en Yoake y créditos. Hecho con **Three.js r128**, HTML y JavaScript, sin compilación.
+**Estado: cierre de lotes del 7 de noviembre de 2026.** Aventura de exploración y acción con estética japonesa. Una sola campaña, desde el prólogo hasta los capítulos 1–7, con epílogo jugable en Yoake y créditos. Hecho con **Three.js r128**, HTML y JavaScript, sin compilación.
 
 ## Campaña única
 
@@ -181,6 +181,7 @@ Antes de fusionar: `node --check` de cada módulo tocado y las pruebas de `herra
 
 ```text
 js/00-nucleo.js                 utilidades, ruido, texturas, halos (todos en una sola llamada de dibujo), calidades, bus de eventos
+js/76-diagnostico.js             detecta cierres inesperados de la página y baja la calidad si se repiten
 js/01-audio.js                  mezcla Web Audio, efectos, magia, motivos y reverberación por canal
 js/02-terreno.js                isla principal y Yoake, biomas, relieve, cuevas, caminos, regiones y mapa
 js/03-flora.js                  árboles, rocas, hierba y partículas (instanciado)
@@ -221,7 +222,9 @@ js/31-arenas.js                 arenas de los gólems: obra, linternas de punto 
 js/32-cuevas.js                 interiores de las cuevas: roca, cristales, luciérnagas, cristales de memoria y su luz
 js/33-santuarios.js             los cuatro santuarios, las pirámides, el campamento del oasis y la cima de Kiri
 js/34-piezas.js                 piezas de cada lugar (muelle, aldea, árbol seco, Duna y Marea), añadidas a Arquitectura
+js/69-director-combate.js         permisos de ataque entre enemigos (presupuesto por dificultad)
 js/35-sombras.js                las Sombras: fichas, zonas donde brotan (más con el cielo rojo), IA de grupo, arte de tinta, rotura con motas y los onis que guardan los santuarios
+js/75-variantes-sombra.js        Sombras espejo, devoradora, escoria, alada, lanzadora de escarcha y oni anclado
 js/48-tasogare-modelo.js        geometría, rig, atlas, grieta y fractura de Tasogare (antes de 36)
 js/36-tasogare.js               Tasogare, el Guardián del Ocaso: animación, emisión independiente, Hoja del Ocaso, capa física y poses
 js/37-asedio.js                 asedios de Hinode y de la plaza del faro, por oleadas
@@ -233,6 +236,7 @@ js/45-audio-recursos.js         datos generados de ambiente y foley Ogg incrusta
 js/46-paisaje-sonoro.js         ambiente natural, pasos, tela e impactos; decodificación y mezcla de grabaciones
 js/54-musica-inicio.js          koto y flauta sintetizados en todo el juego; capa de combate con taiko y koto apagado
 js/51-piloto.js                 progreso del inicio, conversaciones, investigación y enlace con los capítulos
+js/73-hilo-luz.js                cinta de luz, corte, onda y grieta de las escenas del prólogo y de las pérdidas
 js/52-escenas-inicio.js         prólogo nocturno, fractura del faro y presentación del Cazador
 js/53-patio-inicio.js           objetos, coberturas, sólidos y estado visual del inicio
 js/58-practica.js               práctica temporal de combate con niveles 1/5/10, sin guardar progreso
@@ -243,14 +247,10 @@ js/64-luna-roja.js              modelo físico, poses y conexiones de la Luna Ro
 js/65-luna-dorada.js            modelo y poses de la Luna Dorada cautiva y liberada
 js/66-lumi-enlaces.js           combate de las tres ataduras de Lumi (capítulo 6)
 js/67-duelo-luna.js             Luna Roja física: anclajes, cuerpo, máscara y canalización (capítulo 7)
-js/69-director-combate.js         permisos de ataque entre enemigos (presupuesto por dificultad)
 js/70-impacto.js                 contrato común de daño de Hikari: sector, círculo y proyectil contra todos los objetivos
 js/71-arco-luz.js               arco de luz y taller compartido de proyectiles
 js/72-escuela-luz.js             escuela de luz: orbe, abanico, escudo y lanza
-js/73-hilo-luz.js                cinta de luz, corte, onda y grieta de las escenas del prólogo y de las pérdidas
 js/74-escuelas-magia.js          escuelas de viento, brasa, escarcha y oscuridad
-js/75-variantes-sombra.js        Sombras espejo, devoradora, escoria, alada, lanzadora de escarcha y oni anclado
-js/76-diagnostico.js             detecta cierres inesperados de la página y baja la calidad si se repiten
 js/60-capitulos.js              lógica, conversaciones, pistas, reconciliación de pasos y continuidad de capítulos
 ```
 
@@ -319,3 +319,26 @@ La campaña, sus siete capítulos y el epílogo están implementados. Continúa 
 ## Créditos y licencias
 
 Three.js (MIT). Fuentes Shippori Mincho y Zen Maru Gothic (SIL OFL) vía Google Fonts. Arte visual y síntesis musical propios. Foley de Kenney (CC0); ambiente de deadrobotmusic y RandomMind (CC0), y Blender Foundation / Yo Frankie! (CC BY 3.0). Los temas de Scott Buckley pertenecen a una etapa retirada. Detalle de fuentes y adaptaciones en [AUDIO_LICENCIAS.md](AUDIO_LICENCIAS.md).
+
+
+Actualización del 7/11/2026: diario con esquema de Duna, guardianes liberados y murales leídos con capas ocultas. Odachi al superar el guardián o reto de Duna; Hoja de Escarcha al liberar a Alba. Recuento comprobado: **72 módulos** en `index.html` y 72 archivos en `js/`. La cifra de **79 módulos** solicitada no coincide con este árbol. La lista sigue el orden real de carga.
+
+Archivos tocados en esta revisión documental: `README.md`, `docs/Ecos_de_Luz_documentacion_completa.md`, `docs/COORDINACION.md` y `docs/PLAN_JUEGO.md`. Decisiones: conservar el recuento verificado y los pendientes de validación. Preguntas abiertas: identificar los siete módulos adicionales de la cifra solicitada.
+
+
+Lote 2 (7/11/2026): seis pendientes implementados. Claude / usuario: ajustes de gólems e impacto (ruptura de Escarcha y ventanas de Marea), buceo dirigido y transiciones del planeo, separación suave con animales. ChatGPT: sólidos finos de las piezas de 24/33/34 y altar de Marea accesible por sus puertas; mural del disco completo, gesto de Kaito, utilería temporal del té y focos de Kiri; detección de `discoCompleto`, `rutaYoake` y `lumiPosada` en `inicio.cap.sorpresas`, con notas del diario. El tercer encargo de ChatGPT cierra la documentación del reparto.
+
+Validación de ChatGPT: cinco JavaScript con `node --check`; 48/48 comprobaciones lógicas en copia temporal adaptada del comprobador de secundarias. La prueba visual no arrancó por falta de `playwright-core`. Quedan la revisión visual integrada, la estampa gráfica de la ruta y el resto de la auditoría de sólidos fuera de estas piezas. Detalle del reparto y límites en docs/COORDINACION.md y docs/PLAN_JUEGO.md.
+
+Verificación focalizada adicional del lote: 20/20 comprobaciones de sólidos, puertas y oclusión. Los tres archivos de obra quedan en 510, 195 y 268 líneas, respectivamente.
+
+Archivos tocados por ChatGPT: `js/04-estructuras.js`, `js/07-sistemas.js`, `js/24-arquitectura.js`, `js/33-santuarios.js`, `js/34-piezas.js`, `docs/COORDINACION.md`, `docs/PLAN_JUEGO.md`, `docs/Ecos_de_Luz_documentacion_completa.md` y `README.md`. Decisiones: conservar el trabajo paralelo y separar implementación de validación visual. Preguntas abiertas: revisión de montajes y sorpresas en juego y seguimiento general de sólidos.
+
+
+### Cierre global de los tres lotes · 7/11/2026
+
+**18 pendientes de implementación cerrados en el reparto**, según el cierre global solicitado por el usuario. Los seis finales del Lote 3 son: presentación sin pérdida por título y separación de `UI.ocupada()` con silencio seguro de 20 s; aspecto del manto separado del efecto, seis patrones y vista Día/Noche; suavizado de voces, filtro de calidez y envolventes de audio; `equiparAspecto`, migración de `aspectoManto` y limpieza al terminar o saltar las escenas de inicio; sólidos de arenas y revisión de estructuras; cierre documental. Los tres primeros corresponden al cierre comunicado del trabajo paralelo. Reparto exacto por archivos en [COORDINACION.md](docs/COORDINACION.md).
+
+ChatGPT comprobó sintaxis de 07/31/52 y adicionalmente 04, lógica de arenas 14/14 y 15 comprobaciones focalizadas de mantos, migración, losas y límite de líneas. 52 permanece por debajo de 600 líneas. Esta versión no contiene `puente`, `muroRoto` ni una pieza física `escalera` en 04; tampoco usa `Arq` o cajas `S(...)` en 31. Se registró la discrepancia. El reinicio de Sis se llama `nueva()` y comparte el estado inicial con `nuevoEstado()`.
+
+Archivos tocados: 07-sistemas, 31-arenas, 52-escenas-inicio y los cuatro documentos del cierre. 04-estructuras se revisó sin modificar sus cambios previos. Decisiones: cierre del reparto sin sustituir los criterios de listo de las fases ni atribuir pruebas al trabajo paralelo. Preguntas abiertas: batería integrada, capturas, aceptación visual y sonora, pruebas con personas y correspondencia de los nombres de estructuras ausentes. Sin commits ni push.

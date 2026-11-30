@@ -79,10 +79,10 @@ const Santuarios = (() => {
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * TAU + .2, d = 11, h = 4 + (i % 3) * 2.2; ini();
       const g = new THREE.CylinderGeometry(.2, .9, h, 6, 3); abollar(g, .1, 1, i);
-      Lz(pieza(g, 0x9fd8f2, { y: h / 2, var: .1 })); solC(0, 0, .9, 0, h);
+      Lz(pieza(g, 0x9fd8f2, { y: h / 2, var: .1 })); solC(0, 0, .9, 0, h, { fina: true });
       fin(S.x + Math.cos(a) * d, y + .4, S.z + Math.sin(a) * d, 0);
     }
-    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ini(); cy(.5, .6, .9, 8, 0x5b6a82, 0, 0, 0); glowBx(.6, .4, .6, 0x66c8ff, 0, .95, 0); solC(0, 0, .6, 0, 1.4); fin(S.x + Math.cos(a) * 6.5, y + .3, S.z + Math.sin(a) * 6.5, 0); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ini(); cy(.5, .6, .9, 8, 0x5b6a82, 0, 0, 0); glowBx(.6, .4, .6, 0x66c8ff, 0, .95, 0); solC(0, 0, .6, 0, 1.4, { fina: true }); fin(S.x + Math.cos(a) * 6.5, y + .3, S.z + Math.sin(a) * 6.5, 0); }
     ini(); for (const s of [-1, 1]) { cy(.9, 1.1, 8, 8, 0x6b7a92, s * 5.5, 0, 0, { var: .15, clase: 'tallada' }); cy(1.5, 1.6, .5, 8, 0x56637a, s * 5.5, 0, 0, { clase: 'piedra' }); }
     bx(13.4, .75, 1.1, 0x6b7a92, 0, 6.4, 0, { var: .12, clase: 'tallada' }); A(Arquitectura.vigaCurva(16, 1, 2, .9, 0x56637a, 0, 8, 0), 'tallada'); Arquitectura.shimenawa(K, 9, .6, 6.1, .75);
     for (const s of [-1, 1]) { solC(s * 5.5, 0, 1.1, 0, 8, { fina: true }); solC(s * 5.5, 0, 1.6, 0, .5, { fina: true }); }
@@ -100,7 +100,7 @@ const Santuarios = (() => {
     cy(1.05, 1.05, .2, 24, 0xd9a441, 0, 11.2, -.1, { rx: Math.PI / 2, clase: 'metal' }); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; bx(.1, .55, .08, 0xd9a441, Math.cos(a) * 1.45, 11.03 + Math.sin(a) * 1.45, -.1, { rz: a - Math.PI / 2, clase: 'metal' }); }
     sol(0, 0, 3.1, 2.3, 9.2, 9.6, { fina: true }); sol(0, 0, 2.7, 1.9, 9.6, 9.95, { fina: true }); sol(0, 0, 2.2, 1.4, 9.95, 10.25, { fina: true });
     sol(0, -.2, 2.1, 1.5, 6, 9.2, { fina: true }); Arquitectura.escalinata(K, 0, 2.8, 0, 6, 2.4, 20, 0xcfa56c, .4); fin(S.x, y, S.z, 0);
-    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ini(); const h = 7 + (i % 2) * 2; A(pieza(new THREE.CylinderGeometry(.3, 1.1, h, 4), 0xc99a60, { y: h / 2, ry: Math.PI / 4, var: .1 })); Lz(pieza(new THREE.ConeGeometry(.3, .7, 4), 0xffd47a, { y: h + .3, ry: Math.PI / 4 })); solC(0, 0, 1, 0, h); fin(S.x + Math.cos(a) * 16, y, S.z + Math.sin(a) * 16, 0); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ini(); const h = 7 + (i % 2) * 2; A(pieza(new THREE.CylinderGeometry(.3, 1.1, h, 4), 0xc99a60, { y: h / 2, ry: Math.PI / 4, var: .1 })); Lz(pieza(new THREE.ConeGeometry(.3, .7, 4), 0xffd47a, { y: h + .3, ry: Math.PI / 4 })); solC(0, 0, 1, 0, h, { fina: true }); fin(S.x + Math.cos(a) * 16, y, S.z + Math.sin(a) * 16, 0); }
     E.altar.duna = { x: S.x + 4.6, z: S.z + 7.8, y: y + 1.5 + 2.1, nom: 'Altar de la Duna' };
     ini(); Arquitectura.altar(K, 0xcfa56c); fin(S.x + 4.6, y + 1.5, S.z + 7.8, 0);
     // reloj de sol, cabezas de guardianes medio enterradas, toldos sobre las columnas, vasijas junto al altar y una puerta en el camino al faro
@@ -143,10 +143,16 @@ const Santuarios = (() => {
     const cx = -246, cz = 232, y0 = 1.9;
     ini(); bx(12, .5, 12, 0x6e4e36, 0, 0, 0, { var: .15 }); sol(0, 0, 6, 6, -.5, .5);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cy(.3, .3, 9, 8, 0x5a3b26, sx * 5.5, -8, sz * 5.5); solC(sx * 5.5, sz * 5.5, .3, -8, 1, { fina: true }); }
-    Arquitectura.muro(K, 8.4, 8.4, 3.2, { y: .5, poste: 0xb7332d, puertas: [1, 2], luz: 0x9ff3e4, muro: 0xf0e6d0 });
+    Arquitectura.muro(K, 8.4, 8.4, 3.2, { y: .5, poste: 0xb7332d, puertas: [1, 2], abierto: true, luz: 0x9ff3e4, muro: 0xf0e6d0 });
     Arquitectura.barandal(K, 11.7, 11.7, .5, 0xb7332d, { lados: [0, 3] }); Arquitectura.mensulas(K, 8.4, 8.4, 3.08, 3, 0xb7332d, .7);
     bx(9, .25, 9, 0x3b2a22, 0, 3.7, 0, { clase: 'madera' }); sol(0, 0, 4.5, 4.5, 3.7, 3.95, { fina: true }); techo(13, 13, 3, 0x2f4f66, 0, 3.9, 0); A(pieza(new THREE.SphereGeometry(.4, 8, 6), 0xd9a441, { y: 7.2 }), 'metal');
-    sol(0, 0, 4.3, 4.3, .5, 4, { fina: true });
+    // Dos paredes enteras y dos con vano central de 2,8 m (lados +x y -z).
+    sol(0, 4.2, 4.3, .1, .5, 3.7, { fina: true }); sol(-4.2, 0, .1, 4.3, .5, 3.7, { fina: true });
+    for (const s of [-1, 1]) {
+      sol(4.2, s * 2.85, .1, 1.45, .5, 3.7, { fina: true });
+      sol(s * 2.85, -4.2, 1.45, .1, .5, 3.7, { fina: true });
+    }
+    sol(4.2, 0, .1, 1.4, 3.15, 3.7, { fina: true }); sol(0, -4.2, 1.4, .1, 3.15, 3.7, { fina: true });
     fin(cx, y0, cz, 0);
     // pasarela hacia la orilla, en dirección al faro
     let dx = 246, dz = -232, L = Math.hypot(dx, dz); dx /= L; dz /= L; let py = y0; const rot = Math.atan2(dx, dz);
@@ -182,7 +188,7 @@ const Santuarios = (() => {
     const ry = Math.atan2(-cx, -cz); fin(cx, h, cz, ry);   // el santuario mira al faro
     E.cima = { x: cx, y: h + .48, z: cz };
     const p = aMundo(cx, cz, ry, 0, -1); ini(); Arquitectura.hokora(K); fin(p.x, h + .48, p.z, ry);
-    for (let i = 0; i < 3; i++) { const q = aMundo(cx, cz, ry, 1.5, .6); ini(); rocaGeo(abollar(icoSuave(1, 1), .1, 1.2, 30 + i), 0x8a8c92, { y: .2 + i * .42, sx: .55 - i * .12, sy: .3, sz: .5 - i * .1, ry: i }); fin(q.x, h + .48, q.z, 0); }
+    for (let i = 0; i < 3; i++) { const q = aMundo(cx, cz, ry, 1.5, .6); ini(); rocaGeo(abollar(icoSuave(1, 1), .1, 1.2, 30 + i), 0x8a8c92, { y: .2 + i * .42, sx: .55 - i * .12, sy: .3, sz: .5 - i * .1, ry: i }); solC(0, 0, .62 - i * .12, -.1 + i * .42, .5 + i * .42, { fina: true }); fin(q.x, h + .48, q.z, 0); }
     const f = aMundo(cx, cz, ry, -1.6, .7); ini(); Arquitectura.toro(K, .55); fin(f.x, h + .48, f.z, ry);
   }
   return { crear };

@@ -84,7 +84,9 @@ const EscenasCapitulos = (() => {
     Lumi.grupo.visible = false;
     arrancar([0, 1, 2, 3].map(plano), () => {
       dobles.forEach(n => B.grupo.remove(n.g)); B.grupo.visible = false; Lumi.grupo.visible = true; C_pose(null);
-      const fin = tramos[3][1]; const enYoake = fin === IslaYoake.puntos.embarcadero; Cin.colocarJugador(fin.x, fin.z, enYoake ? 0 : amarre().a + Math.PI, enYoake ? fin.y + 1 : NIVEL_AGUA + T.muelle);
+      const fin = tramos[3][1]; const enYoake = fin === IslaYoake.puntos.embarcadero;
+      rojo(enYoake || op.sinRojo ? 0 : (Sis.ST.cieloRojo ? 1 : 0));
+      Cin.colocarJugador(fin.x, fin.z, enYoake ? 0 : amarre().a + Math.PI, enYoake ? fin.y + 1 : NIVEL_AGUA + T.muelle);
       if (cb) cb();
     }, 'travesia');
   }

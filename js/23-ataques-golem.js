@@ -79,7 +79,8 @@ function AtaquesGolem(K) {
         const rx = J.x - B.x, rz = J.z - B.z, al = rx * ux + rz * uz, lat = Math.abs(rx * uz - rz * ux);
         if (!a.d.hit && Math.abs(al - s) < 1.2 && lat < 6.6 && J.y - B.A.y < 1.1) { a.d.hit = 1; herir(B, a.A.dmg); J.vx += ux * 8; J.vz += uz * 8; }
         if (Math.random() < dt * 40) FX.emit(B.x + ux * s + uz * rnd(-6, 6), B.A.y + 2, B.z + uz * s - ux * rnd(-6, 6), ux * 4, rnd(1, 3), uz * 4, .7, .5, 0xcffff0, .8);
-      }
+      },
+      fin(B) { if (B.id === 'marea' && B.fase === 2) { B.expuesto = 3.5; if (!B.avisoNuc) { B.avisoNuc = 1; UI.aviso('¡Su corriente cede un instante! Ataca sus brazaletes o su cuerpo con {atacar}', 'conteo'); } } }
     },
     torbellino: {
       ini(B, a, J) { a.d.z = [-5, 5].map(o => { const p = dentro(B, J.x + o, J.z + rnd(-3, 3)); return { x: p.x, z: p.z, dec: decal(B, 'disco', p.x, p.z, { r: 3.6, color: 0x3fa8ff }) }; }); },
@@ -90,7 +91,8 @@ function AtaquesGolem(K) {
           if (d < 3.6) { J.x -= dx * 1.6 * dt; J.z -= dz * 1.6 * dt; J.lento = .3; w.tick = (w.tick || 0) - dt; if (w.tick <= 0) { w.tick = .6; herir(B, a.A.dmg, false); } }
           if (Math.random() < dt * 25) { const an = Math.random() * TAU; FX.emit(w.x + Math.cos(an) * 3, B.A.y + .3, w.z + Math.sin(an) * 3, -Math.sin(an) * 5, rnd(.5, 2), Math.cos(an) * 5, .6, .35, 0x7fe0ff, .7); }
         }
-      }
+      },
+      fin(B) { if (B.id === 'marea' && B.fase === 2) B.expuesto = Math.max(B.expuesto, 3.2); }
     },
     proyectiles: {
       ini(B, a, J) { decal(B, 'disco', J.x, J.z, { r: 1.6 }); a.d.n = 0; a.d.tt = 0; },

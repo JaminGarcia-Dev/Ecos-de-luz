@@ -141,7 +141,7 @@ const Combate = (() => {
     if (KEYP.KeyQ) { if (!Sis.pulso()) UI.aviso('El Pulso de luz se desbloquea en el nivel 3', 'error'); else if (J.cdPulso > 0) Sonido.sfx('error'); else if (S.luz < C.pulso.coste) { UI.aviso('Necesitas ' + C.pulso.coste + ' de luz', 'error'); Sonido.sfx('error'); } else pulso(); }
     // objetos rápidos, cambio de arma y guía de Lumi
     if (KEYP.Digit1) Sis.usar('te'); if (KEYP.Digit2) Sis.usar('onigiri'); if (KEYP.Digit3) Sis.usar('esencia');
-    if (KEYP.Digit4 && !J.atq) { const o = ['katana', 'naginata', 'odachi', 'arco', 'escuela', 'escuela_viento', 'escuela_brasa', 'escuela_escarcha', 'escuela_oscuridad'].filter(i => Sis.tiene(i)); if (o.length > 1 && Sis.equipar(o[(o.indexOf(S.eq.arma) + 1) % o.length])) { J.combo = 0; UI.aviso('Arma: ' + Sis.arma().nom, 'conteo'); } }
+    if (KEYP.Digit4 && !J.atq) { const o = ['katana', 'naginata', 'odachi', 'katana_veloz', 'arco', 'escuela', 'escuela_viento', 'escuela_brasa', 'escuela_escarcha', 'escuela_oscuridad'].filter(i => Sis.tiene(i)); if (o.length > 1 && Sis.equipar(o[(o.indexOf(S.eq.arma) + 1) % o.length])) { J.combo = 0; UI.aviso('Arma: ' + Sis.arma().nom, 'conteo'); } }
     if (KEYP.KeyF) { G.guia = !G.guia; UI.aviso(G.guia ? 'Lumi te guiará hacia tu objetivo' : 'Lumi vuelve a acompañarte', 'conteo'); Sonido.sfx('ui2'); }
   }
 
@@ -200,7 +200,7 @@ const Combate = (() => {
   function empezar(tipo) {
     const F = Armas.ficha(armaId()), st = stats(); let g, n = 0;
     if (tipo === 'cargado') g = F.cargado; else if (tipo === 'esquiva') g = F.esquiva; else { n = J.combo % F.combo.length; g = F.combo[n]; }
-    J.atq = { g, n, tipo, t: 0, dur: Math.max(g.dur / st.vel, C.duracionMin[tipo]), f: 0, fPrev: 0, toc: new Set(), impulso: false, onda: false, rumbo: null, comprometido: false, contra: J.contra > 0, aire: !J.suelo, avance: Math.min(g.avance || 0, C.avance[tipo]) };
+    J.atq = { g, n, tipo, t: 0, dur: Math.max(g.dur / st.vel, (armaId() === 'katana_veloz' ? 0 : C.duracionMin[tipo])), f: 0, fPrev: 0, toc: new Set(), impulso: false, onda: false, rumbo: null, comprometido: false, contra: J.contra > 0, aire: !J.suelo, avance: Math.min(g.avance || 0, C.avance[tipo]) };
     J.combate = 3; J.bufAtq = 0; J.guardia = false;
     // orientación: objetivo fijado, el animal hostil más cercano delante, la dirección de marcha o la cámara
     if (obj) J.yaw = rumbo(obj);
@@ -229,7 +229,13 @@ const Combate = (() => {
     if (g.onda && !A.onda && f >= t[1]) { A.onda = true; onda(A); }
     A.comprometido = f > t[0] * .5 && f < t[1];
     const enc = g.encadena !== undefined ? g.encadena : t[2];
-    if (f >= 1 || (J.bufAtq > 0 && f >= enc)) {
+    // El doble corte completa ambos tajos antes de aceptar el siguiente combo.
+    if (g.segundo && f >= 1) {
+      A.g = g.segundo; A.t = A.f = A.fPrev = 0; A.dur = A.g.dur / stats().vel;
+      A.toc.clear(); A.impulso = false; A.comprometido = false; A.avance = A.g.avance || 0;
+      return;
+    }
+    if (f >= 1 || (!g.segundo && J.bufAtq > 0 && f >= enc)) {
       const sigue = J.bufAtq > 0;
       J.combo = A.tipo === 'combo' ? A.n + 1 : A.tipo === 'esquiva' ? 1 : 0; J.tCombo = .6; J.atq = null;
       if (sigue && libre()) { J.bufAtq = 0; empezar('combo'); }

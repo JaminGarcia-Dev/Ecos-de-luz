@@ -7,7 +7,7 @@ const PAISAJE_AUDIO = {
   vocesMax: 18,
   /* envolvente de cada muestra (s): entrada y cola final, sin cortes secos (guía sonora del piloto, regla 6);
      en una escena el ambiente sigue sonando un poco más bajo y cambia con calma (regla 5) */
-  ataque: .01, cola: .15, escenaAmbiente: .8, tauAmbiente: 1,
+  ataque: .016, cola: .18, escenaAmbiente: .8, tauAmbiente: 1,
   pasos: { tierra: .52, piedra: .42, nieve: .6, madera: .46 },
   suelo: { margen: .15, alto: .4 }
 };
@@ -35,7 +35,9 @@ const PaisajeSonoro = (() => {
   function iniciar(contexto, canales) {
     if (ctx) return;
     ctx = contexto; buses = canales;
-    mezclaA = ctx.createGain(); mezclaA.gain.value = 1; mezclaA.connect(buses.ambiente);
+    mezclaA = ctx.createGain(); mezclaA.gain.value = 1;
+    const filtroA = ctx.createBiquadFilter(); filtroA.type = 'lowpass'; filtroA.frequency.value = 4600; filtroA.Q.value = .5;
+    mezclaA.connect(filtroA); filtroA.connect(buses.ambiente);
     Promise.all(Object.keys(AUDIO_RECURSOS).map(cargar)).then(() => { preparado = true; });
   }
   function tramoAmbiente(a, inicio, offset = 0) {

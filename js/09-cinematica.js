@@ -145,23 +145,25 @@ const Cin = (() => {
           const q = ease(u); cam(L(-4.4, -3.2, q), yT + L(1.1, 1.5, q), L(8.6, 7.6, q), L(0, .2, q), yT + L(1.1, 1.5, q), Q.zAkari - .2);   // desde el oeste: el guardián queda detrás de ella
         } },
       // 4b. primer plano: la mano del guardián se cierra sobre la empuñadura
-      { dur: 4, txt: null, in() { setTimeout(() => Sonido.sfx('latido'), 1700); },
+      { dur: 4, txt: null, in() { this.latido = false; },
         f(u, tt, dt) {
           aplicarEntorno(.7, 0); luzFaro(1.8, tt); actores(dt); akari.g.position.y = yT + Q.levita; hilo(Math.round(dt * 110), 1); luzAkari(.9);
+          if (!this.latido && tt >= 1.7) { this.latido = true; Sonido.sfx('latido'); }
           if (tt > 1.9) Tasogare.pose('guardia', 3);
           const m = Tasogare.hueso('manoD').getWorldPosition(new THREE.Vector3()); cam(m.x + L(1.15, .95, u), m.y + L(-.05, .05, u), m.z - .45, m.x - .25, m.y - .15, m.z + .1);   // de lado, entre él y la puerta
         } },
       // 5. «Él dijo que no»: alza la espada y corta el hilo; el cristal estalla y la hoja se parte
-      { dur: 8, txt: GUION.intro[3], in() { flash = false; Tasogare.pose('alzar', 9); },
+      { dur: 8, txt: GUION.intro[3], in() { flash = false; this.destelloFin = false; Tasogare.pose('alzar', 9); },
         f(u, tt, dt) {
           aplicarEntorno(.7, 0); actores(dt);
           if (!flash && tt > Q.corte - .25) Tasogare.pose('corte');
           if (!flash && tt > Q.corte) {
-            flash = true; UI.destello(.95, 90); setTimeout(() => UI.destello(0, 1500), 140); Sonido.sfx('trueno'); Sonido.sfx('fragmento'); Mando.vibrar(1, .8, 400);
+            flash = true; UI.destello(.95, 90); Sonido.sfx('trueno'); Sonido.sfx('fragmento'); Mando.vibrar(1, .8, 400);
             const g = akari.g.position; FX.rafaga(g.x + .4, g.y + 1.6, g.z - .5, 70, 9, 1.6, .4, 0xfff0c0, 1); FX.rafaga(0, corazon, 0, 90, 16, 2, .5, 0xfff0c0, 2);
             punta = Tasogare.romperHoja(); puntaIni = punta.position.clone(); puntaT = 0;
             frags = destinos.map((d, k) => { const s = new Halo(Estr.COL_FRAG[k]); s.scale.set(7, 7, 1); s.position.set(0, corazon, 0); scene.add(s); return s; });
           }
+          if (flash && !this.destelloFin && tt >= Q.corte + .14) { this.destelloFin = true; UI.destello(0, 1500); }
           const tc = tt - Q.corte, kTem = flash ? Math.max(0, 1 - tc / 1.2) * INTRO.temblor : 0;
           luzFaro(flash ? Math.max(0, 1.8 - tc * 2.5) : 1.8, tt); if (!flash) hilo(Math.round(dt * 70), 1);
           akari.g.position.y = flash ? yT + Q.levita * Math.max(0, 1 - tc * 1.6) : yT + Q.levita; luzAkari(flash ? Math.max(.25, .9 - tc) : .9);

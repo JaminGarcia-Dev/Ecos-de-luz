@@ -47,7 +47,7 @@ Cada fase dice qué hace ChatGPT y qué hace Claude. «Listo» es la condición 
 
 ### Fase 2 · Nado rápido y planeo pulido · dificultad baja-media · **en curso (3/11)**
 
-**Hecho:** nado normal a 3,6 m/s gratis y rápido a 6,8 m/s con {correr}, al mismo coste que el planeo; sin regeneración durante el sprint ni 0,75 s después; al agotarse se baja al nado normal y se rearma soltando {correr} y con 12 de luz; aviso único de poca luz; histéresis de entrada y salida del agua (0,75 / 0,55 m); corregido un fallo de fondo: dentro del agua también se aplicaba la regeneración de tierra. `probar-fase2.mjs` 14/14. **Pendiente:** poses de brazada (ChatGPT) y transiciones del planeo (M11).
+**Hecho:** nado normal a 3,6 m/s gratis y rápido a 6,8 m/s con {correr}, al mismo coste que el planeo; sin regeneración durante el sprint ni 0,75 s después; al agotarse se baja al nado normal y se rearma soltando {correr} y con 12 de luz; aviso único de poca luz; histéresis de entrada y salida del agua (0,75 / 0,55 m); corregido un fallo de fondo: dentro del agua también se aplicaba la regeneración de tierra. `probar-fase2.mjs` 14/14. **Lote 2 (7/11):** buceo dirigido y transiciones del planeo implementados por Claude / usuario (18/17). **Pendiente:** valoración de brazadas y transiciones en juego.
 
 - **Claude:** nado normal y rápido con coste de luz (M09); entrada y salida del agua sin parpadeo (histéresis de M10); transiciones de planeo a suelo y agua (M11).
 - **ChatGPT:** poses de brazada normal y rápida para el esqueleto de Hikari (código acotado en 17, revisado por Claude).
@@ -67,7 +67,7 @@ Cada fase dice qué hace ChatGPT y qué hace Claude. «Listo» es la condición 
 
 ### Fase 4 · Escalada con reglas y espacio entre personajes · dificultad media · **en curso (3/11)**
 
-**Hecho:** se trepa solo con {saltar} mantenido 0,15 s contra una pared; la obra marcada (casas, templos, muros, columnas) no se trepa ni se aupa; aupar llega a 0,95 m; el terreno se trepa solo en Sakura, Kiri y Dunas (no en pradera ni lagos); Hikari rodea a los habitantes sin atravesarlos; ayuda de controles actualizada. `probar-fase4.mjs` 14/14. **Pendiente:** buceo dirigido (M10), permisos de pisar/aupar/trepar por pieza y rutas obligatorias de la auditoría (tabla de la sección 4 de la auditoría), y separación con animales.
+**Hecho:** se trepa solo con {saltar} mantenido 0,15 s contra una pared; la obra marcada (casas, templos, muros, columnas) no se trepa ni se aupa; aupar llega a 0,95 m; el terreno se trepa solo en Sakura, Kiri y Dunas (no en pradera ni lagos); Hikari rodea a los habitantes sin atravesarlos; ayuda de controles actualizada. `probar-fase4.mjs` 14/14. **Lote 2 (7/11):** buceo dirigido y separación con animales implementados por Claude / usuario. **Pendiente:** permisos de pisar/aupar/trepar por pieza y rutas obligatorias de la auditoría, y valoración en juego.
 
 - **Claude:** permisos en los sólidos (pisar, aupar, trepar) y terreno trepable por zonas (M06); separación suave con habitantes (M08); buceo dirigido (resto de M10).
 - **ChatGPT:** inventario de rutas obligatorias por capítulo (pirámides, espiral, Kiri, Yoake) para que ninguna se rompa al prohibir trepar.
@@ -83,7 +83,7 @@ Cada fase dice qué hace ChatGPT y qué hace Claude. «Listo» es la condición 
 
 ### Fase 6 · Estilo único y primeros estilos · dificultad media-alta · **en curso (3/11)**
 
-**Hecho:** `70-impacto.js` (contrato común de daño; barrido, onda y pulso lo usan); ranura ofensiva única (un arma o estilo en `eq.arma`, sin cambio en combate); **arco de luz** y **escuela de luz** de ChatGPT (`71`, `72`; diseño y textos en [la entrega](entregas_chatgpt/2026-11-03_fase6_estilos.md)) conectados al combate con pose, marcha lenta al apuntar, coste de luz, escudo de luz como parada de pago y modelo en la mano. Pruebas: `probar-impacto`, `probar-estilos` (42, lógica) y `probar-fase6`. **Pendiente:** conseguirlos en la historia (`c1_forma_luz`, `c4_forma_arco`), práctica con los textos F6L/F6A, animación fina del tiro, haz de utilidad separado del ataque, contrato de impacto en jefes y Lumi/Luna, adaptar un gólem a cualquier estilo, catálogo de la tabla (viento, brasa, escarcha, oscuridad), valoración del usuario.
+**Hecho (7/11):** contrato de impacto (70), ranura ofensiva única, arco y escuela de luz (71/72), obtención en historia (`c1_forma_luz`, `c4_forma_arco`), práctica y cuatro escuelas (74). El lote paralelo de Claude adapta los gólems a cualquier estilo y añade el aviso (11). **Pendiente:** validar todos los jefes con cada estilo, animación fina del tiro, haz de utilidad y valoración del usuario. Las pruebas anteriores son antecedentes; falta la batería integrada del lote.
 
 - **Claude:** ranura ofensiva única (estado, interfaz, guardado y cambio fuera de combate); separar el haz de utilidad (ilumina, no daña) del ataque; contrato de impacto común para Sombras, gólems, Tasogare, Lumi y la Luna; adaptar un gólem para que se venza con cualquier estilo.
 - **ChatGPT:** módulo del **arco de luz** (apuntar, tensar y flechas con colisión) y de la **escuela de luz**, con los cuatro movimientos de cada uno; diseño y textos de cómo se consigue cada estilo.
@@ -102,19 +102,23 @@ Cada fase dice qué hace ChatGPT y qué hace Claude. «Listo» es la condición 
 
 ### Fase 6B · Guardianes del Faro (idea del usuario, 3/11) · **en curso**
 
-**Hecho:** textos de ChatGPT aplicados (pistas por capítulo, frases, despedidas, sustituciones CPM07…C7B04, variantes fuera de orden); solidez solo en combate con formación de 0,8 s y empuje sin saltos; purificación de 3 s y liberación de 16 s con un solo ascenso; dones de nado, planeo y fogatas; `probar-guardianes` 5/5 y batería en verde. **Pendiente:** ramal visible del sello en la subida del Musgoso y recogidas cerca de la ruta, pista visual (relieves, herramientas, nudo) en cada arena, aspecto traspasable de los bordes, detalle de capa del Cerezo y consulta del esquema de Arena en el diario, retirar el haz como único arma contra los gólems (fase 6), valoración del usuario.
+**Hecho (7/11):** textos y liberaciones, formación segura y solidez en combate, dones de nado, planeo y fogatas. Diario con esquema de Duna, fichas de guardianes y murales con capas ocultas (26/51). En el lote paralelo, Claude añade el pétalo bordado de Vera (47/17) y gólems con cualquier estilo y aviso (11). **Pendiente:** verificar visualmente ramal del Musgoso, recogidas, pistas de oficio y bordes; batería completa, capturas y valoración del usuario. El 5/5 anterior de `probar-guardianes` no es una ejecución nueva de este lote.
 
-Los cinco gólems son antiguos Guardianes del Faro (regla 28 del guion base; diseño completo en [la entrega](entregas_chatgpt/2026-11-03_golems_guardianes.md)). **Decisiones de Claude (delegadas):** sí fueron personas; Hikari recibe solo un don pequeño y la luz asciende una única vez; se aprueban Vera, León, Inés, Bruno y Alba; Tasogare los conocía y silenció sus denuncias; las cuatro familias se conservan solo como servicio de las luces de los santuarios (sin «fragmentos» antes de la fractura); el Musgoso sigue en el rescate con un ramal del sello visible sobre la subida. **ChatGPT:** matriz de textos (pistas por capítulo, frases de liberación, sustituciones CPM07, C5G09…) y la ficha de canon. **Claude:** solidez solo en combate con formación segura, cinco liberaciones de 22 s con un solo ascenso, dones y guardado, ramal del Musgoso, cola de avisos. **Listo:** ningún gólem se atraviesa con Hikari dentro al despertar; cada liberación se entiende sin sonido; los dones no son necesarios para ninguna ruta principal.
+Los cinco gólems son antiguos Guardianes del Faro (regla 28 del guion base; diseño completo en [la entrega](entregas_chatgpt/2026-11-03_golems_guardianes.md)). **Decisiones de Claude (delegadas):** sí fueron personas; Hikari recibe solo un don pequeño y la luz asciende una única vez; se aprueban Vera, León, Inés, Bruno y Alba; Tasogare los conocía y silenció sus denuncias; las cuatro familias se conservan solo como servicio de las luces de los santuarios (sin «fragmentos» antes de la fractura); el Musgoso sigue en el rescate con un ramal del sello visible sobre la subida. **ChatGPT:** matriz de textos (pistas por capítulo, frases de liberación, sustituciones CPM07, C5G09…) y la ficha de canon. **Claude:** solidez solo en combate con formación segura, cinco liberaciones de 16 s con un solo ascenso, dones y guardado, ramal del Musgoso, cola de avisos. **Listo:** ningún gólem se atraviesa con Hikari dentro al despertar; cada liberación se entiende sin sonido; los dones no son necesarios para ninguna ruta principal.
 
 ### Fase 7 · Catálogo completo y enemigos nuevos · dificultad alta
 
-- **Claude:** integrar odachi, katana veloz y las escuelas de oscuridad, brasa, escarcha y viento; zonas y estados con sus límites; Sombra alada; adaptar los demás gólems, Tasogare, las ataduras de Lumi y la Luna Roja al estilo único.
+**Hecho (7/11):** odachi y Hoja de Escarcha (`katana_veloz`) con modelos, fundas y movimientos propios; cuatro escuelas (74), variantes de Sombra y alada (75). Odachi se recibe al superar el guardián o reto de Duna; Hoja de Escarcha al liberar a Alba. Ambas se reconcilian al retomar partidas sin duplicados. Katana veloz incluida en ciclo, potencia permanente y práctica de nivel 10.
+
+**Pendiente:** todos los jefes con cada estilo; medir el 25–60 % contra contrapesos y 60 FPS con seis enemigos y doce proyectiles.
+
+- **Claude:** validar zonas y límites de estados; todos los jefes con cada estilo, contrapesos y rendimiento. Catálogo implementado; pruebas integrales pendientes.
 - **ChatGPT:** módulos de las variantes de Sombra (espejo, devoradora, escoria, lanzadora de escarcha y oni anclado) siguiendo el patrón de `35-sombras.js`, y los movimientos de cada escuela.
 - **Listo:** cada jefe se vence con cada estilo; cada estilo tarda un 25–60 % más contra su contrapeso; 60 FPS con 6 enemigos y 12 proyectiles.
 
 ### Fase 8 · Historia, escenas y recompensas · dificultad baja-media (en paralelo desde la fase 2) · **en curso (3/11)**
 
-**Hecho:** diseño completo de ChatGPT ([escenas y recompensas](entregas_chatgpt/2026-11-03_fase8_escenas_y_recompensas.md)); bloques 1 y 2 aplicados por ChatGPT e integrados por Claude: las cinco secundarias reescritas como situaciones (`chispas`, `te`, `pescador`, `amigos`, `kiri`), cierre automático de `chispas`, caricias a tres animales distintos, escena breve del té, observación de Kiri y las once chispas recolocadas con las cuentas de las dos compras (migración de partidas guardadas incluida). `probar-secundarias.mjs` 19/19 y 37/37 en modo lógica. **Pendiente:** gesto de Kaito con la caña, banco y tazas del té, focos de Kiri, bloques 3 a 12 (cola de rótulos, retimado de escenas, disco del mural, mantos, panorámica de Yoake, Lumi posada).
+**Hecho:** diseño completo de ChatGPT ([escenas y recompensas](entregas_chatgpt/2026-11-03_fase8_escenas_y_recompensas.md)); bloques 1 y 2 aplicados por ChatGPT e integrados por Claude: las cinco secundarias reescritas como situaciones (`chispas`, `te`, `pescador`, `amigos`, `kiri`), cierre automático de `chispas`, caricias a tres animales distintos, escena breve del té, observación de Kiri y las once chispas recolocadas con las cuentas de las dos compras (migración de partidas guardadas incluida). `probar-secundarias.mjs` 19/19 y 37/37 en modo lógica. **Lote 2 (7/11):** gesto de Kaito de 3 s, banco/bandeja/tazas temporales y gesto de servir, focos de Kiri, mural 4 y detección persistente de las tres sorpresas implementados en 04/07. **Pendiente:** valoración visual de montajes y sorpresas, estampa gráfica de la ruta en el diario, silueta del faro con niebla y tres calidades, cola de rótulos, retimado general, mantos y otros bloques fuera del lote.
 
 - **ChatGPT:** revisar planos y duración de las cinemáticas (causa y efecto visibles, 12–25 s en transiciones); mejorar `te`, `pescador`, `amigos`, `chispas` y `kiri`; economía de motas (primera compra en el capítulo 1); las tres primeras sorpresas: el disco completo del mural, la ruta vista desde el mirador y Lumi posándose tras el epílogo.
 - **Claude:** cola de rótulos que respeta las escenas tristes; presentación de colecciones; vista previa de los mantos en el zurrón; separar el aspecto del manto de su efecto; los easter eggs.
@@ -160,3 +164,25 @@ Al cerrar las fases 3, 5, 7 y 9: partida del usuario con teclado y con mando, y,
 ## Pendiente heredado
 
 De PLAN_FUSION: estética de Hikari y Tasogare (fases 3 y 9), dirección de escenas (fase 8), pruebas con personas y rendimiento enchufado (validación).
+
+Cierre 7/11: archivos tocados: `docs/PLAN_JUEGO.md`. Decisiones: fases 6, 6B y 7 siguen en curso hasta validar sus criterios de listo. Preguntas abiertas: valoración del usuario y batería integrada.
+
+
+### Cierre de implementación del Lote 2 (7/11)
+
+Los seis pendientes del reparto quedan implementados: gólems/impacto, buceo/transiciones y separación con fauna (Claude / usuario); sólidos 8, detalles/sorpresas 9A y documentación 9B (ChatGPT). Escarcha conserva ruptura/peso y Marea abre ventanas de ataque. En 24/33/34 quedan los sólidos finos de las piezas asignadas, casco en tres tramos, envolventes por bandas de 20 cm para cabeza y árbol seco, y puertas visibles y transitables del altar de Marea (D04). El resto de D02/D05/D08 sigue acotado a la auditoría general.
+
+Validación: sintaxis 5/5 y 48/48 en copia temporal adaptada del comprobador lógico de secundarias. Navegador bloqueado por dependencia ausente `playwright-core`; no se ejecutó batería integral ni se confirma aceptación visual.
+
+Verificación focalizada adicional del lote: 20/20 comprobaciones de sólidos, puertas y oclusión. Los tres archivos de obra quedan en 510, 195 y 268 líneas, respectivamente.
+
+Archivos tocados: los cinco JavaScript y los cuatro documentos asignados, detallados en COORDINACION. Decisiones: cierre de implementación del lote sin cerrar fases completas ni atribuir pruebas a los archivos paralelos. Preguntas abiertas: revisión visual integrada, estampa del diario y alcance pendiente de la auditoría general.
+
+
+### Cierre global de los tres lotes · 7/11/2026
+
+**18 pendientes de implementación cerrados en el reparto**, según el cierre global solicitado por el usuario. Los seis finales del Lote 3 son: presentación sin pérdida por título y separación de `UI.ocupada()` con silencio seguro de 20 s; aspecto del manto separado del efecto, seis patrones y vista Día/Noche; suavizado de voces, filtro de calidez y envolventes de audio; `equiparAspecto`, migración de `aspectoManto` y limpieza al terminar o saltar las escenas de inicio; sólidos de arenas y revisión de estructuras; cierre documental. Los tres primeros corresponden al cierre comunicado del trabajo paralelo. Reparto exacto por archivos en [COORDINACION.md](COORDINACION.md).
+
+ChatGPT comprobó sintaxis de 07/31/52 y adicionalmente 04, lógica de arenas 14/14 y 15 comprobaciones focalizadas de mantos, migración, losas y límite de líneas. 52 permanece por debajo de 600 líneas. Esta versión no contiene `puente`, `muroRoto` ni una pieza física `escalera` en 04; tampoco usa `Arq` o cajas `S(...)` en 31. Se registró la discrepancia. El reinicio de Sis se llama `nueva()` y comparte el estado inicial con `nuevoEstado()`.
+
+Archivos tocados: 07-sistemas, 31-arenas, 52-escenas-inicio y los cuatro documentos del cierre. 04-estructuras se revisó sin modificar sus cambios previos. Decisiones: cierre del reparto sin sustituir los criterios de listo de las fases ni atribuir pruebas al trabajo paralelo. Preguntas abiertas: batería integrada, capturas, aceptación visual y sonora, pruebas con personas y correspondencia de los nombres de estructuras ausentes. Sin commits ni push.

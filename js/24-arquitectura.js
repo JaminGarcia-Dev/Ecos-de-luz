@@ -211,23 +211,31 @@ if (cpO > -.5) {
      o, en el central de los lados de o.puertas, una puerta de papel con celosía; ventanas y puertas brillan */
   function muro(K, w, d, h, o) {
     o = o || {}; const M = MURO, cx = o.x || 0, cz = o.z || 0, y0 = o.y || 0, poste = o.poste || 0xb7332d, luz = o.luz || M.luz, puertas = o.puertas || [];
-    K.bx(w - .04, h, d - .04, o.muro || M.enlucido, cx, y0, cz, { clase: 'enlucido', ao: .12 });
-    K.bx(w + .03, M.zocalo, d + .03, M.madera, cx, y0, cz, { clase: 'madera' });
+    if (!o.abierto) {
+      K.bx(w - .04, h, d - .04, o.muro || M.enlucido, cx, y0, cz, { clase: 'enlucido', ao: .12 });
+      K.bx(w + .03, M.zocalo, d + .03, M.madera, cx, y0, cz, { clase: 'madera' });
+    }
     for (let s = 0; s < 4; s++) {
       const L = lado(s, w, d, cx, cz), n = Math.max(1, Math.round((o.vanos || M.vanos) * 2 * L.L / Math.max(w, d))), paso = 2 * L.L / n;
       const B = (bw, bh, bt, hex, a, off, y, cl) => { const [x, z] = L.p(a, off); K.bx(bw, bh, bt, hex, x, y, z, { ry: L.ry, clase: cl }); };
       const Gl = (bw, bh, a, off, y) => { const [x, z] = L.p(a, off); K.Lz(pieza(new THREE.BoxGeometry(bw, bh, .05), luz, { x, y: y + bh / 2, z, ry: L.ry })); };
       for (let i = s % 2 ? 1 : 0; i <= (s % 2 ? n - 1 : n); i++) { const [x, z] = L.p(-L.L + i * paso, 0); K.cy(M.poste, M.poste, h, 10, poste, x, y0, z); }
-      const cv = o.claseViga || 'laca'; B(2 * L.L + .1, M.viga, .1, poste, 0, .06, y0 + M.zocalo, cv); B(2 * L.L + .1, M.viga, .1, poste, 0, .06, y0 + h - M.cabeza, cv);
+      const cv = o.claseViga || 'laca';
+      if (o.abierto && puertas.includes(s)) {
+        for (let j = 0; j < n; j++) if (n % 2 ? j !== (n - 1) / 2 : j !== n / 2 - 1 && j !== n / 2) B(paso, M.viga, .1, poste, -L.L + (j + .5) * paso, .06, y0 + M.zocalo, cv);
+      } else B(2 * L.L + .1, M.viga, .1, poste, 0, .06, y0 + M.zocalo, cv);
+      B(2 * L.L + .1, M.viga, .1, poste, 0, .06, y0 + h - M.cabeza, cv);
       B(2 * L.L + .3, .22, .16, M.oscura, 0, .07, y0 + h - .22, 'madera');
       for (let j = 0; j < n; j++) {
         const a = -L.L + (j + .5) * paso, bw = paso - 2 * M.poste - .1, central = n % 2 ? j === (n - 1) / 2 : j === n / 2 - 1 || j === n / 2;
         if (central && puertas.includes(s)) {
+          if (o.abierto) continue;
           const ph = h - M.cabeza - .06, pw = bw * .9; Gl(pw, ph, a, .03, y0);
           for (let k = 1; k < M.celosia[0]; k++) B(.04, ph, .05, M.oscura, a - pw / 2 + k * pw / M.celosia[0], .07, y0, 'madera');
           for (let k = 1; k <= M.celosia[1]; k++) B(pw, .04, .05, M.oscura, a, .07, y0 + k * ph / (M.celosia[1] + 1), 'madera');
           for (const sd of [-1, 1]) B(.09, ph, .09, M.oscura, a + sd * pw / 2, .07, y0, 'madera');
         } else {
+          if (o.abierto) { B(paso, h, .16, o.muro || M.enlucido, a, 0, y0, 'enlucido'); B(paso, M.zocalo, .19, M.madera, a, .02, y0, 'madera'); }
           const hv = h - M.cabeza - M.zocalo, vh = Math.min(1.1, hv * .55), vy = y0 + M.zocalo + (hv - vh) / 2, vw = bw * .62; Gl(vw, vh, a, .03, vy);
           for (let k = 0; k < M.listones; k++) B(.05, vh, .06, M.oscura, a - vw / 2 + (k + .5) * vw / M.listones, .07, vy, 'madera');
           B(vw + .2, .07, .12, M.oscura, a, .07, vy - .07, 'madera'); B(vw + .2, .07, .12, M.oscura, a, .07, vy + vh, 'madera');
@@ -336,7 +344,7 @@ if (cpO > -.5) {
   /* caja de ofrendas (saisen) con su enrejado */
   function saisen(K, x, y, z) {
     K.bx(1.5, .65, .7, 0x5a3a28, x, y, z, { clase: 'madera' }); for (let k = 0; k < 6; k++) K.bx(1.4, .05, .06, 0x2e2018, x, y + .66, z - .27 + k * .108, { clase: 'madera' });
-    K.sol(x, z, .75, .35, y, y + .7);
+    K.sol(x, z, .75, .35, y, y + .7, { fina: true });
   }
   /* altar o pedestal de piedra tallada (alto total 'alto', radio × r): basa octogonal, fuste, capitel y cuenco de loto */
   function altar(K, hex, alto, r) {
@@ -389,6 +397,9 @@ if (cpO > -.5) {
   function linterna() {
     return construir(k => {
       const m = 0x4a3226, o = 0x3b2a22;
+      k.sol(0, 0, .36, .36, 0, .26, { fina: true });
+      k.solC(0, 0, .11, .26, 1.62, { fina: true });
+      k.sol(0, 0, .35, .35, 1.62, 2.34, { fina: true });
       k.bx(.72, .26, .72, 0x7d7c76, 0, 0, 0, { clase: 'piedra' }); k.cy(.09, .11, 1.42, 8, m, 0, .26, 0);
       k.bx(.66, .07, .66, o, 0, 1.62, 0);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.bx(.05, .6, .05, o, sx * .28, 1.68, sz * .28);
@@ -418,6 +429,13 @@ if (cpO > -.5) {
     K.bx(.3 * esc, .84 * esc, .26 * esc, hex, 0, h - .8 * esc, 0); K.bx(.62 * esc, .46 * esc, .08 * esc, negro, 0, h - .66 * esc, .17 * esc); // poste central y placa
     K.bx(w + 1.3 * esc, .26 * esc, .42 * esc, hex, 0, h, 0);                                                                                 // shimaki
     K.A(vigaCurva(w + 2.6 * esc, .3 * esc, .58 * esc, .32 * esc, negro, 0, h + .26 * esc, 0), 'laca');                                      // kasagi curvo
+    K.sol(0, 0, (w + .8 * esc) / 2, .17 * esc, h - 1.06 * esc, h - .80 * esc, { fina: true });
+    K.sol(0, 0, (w + 1.3 * esc) / 2, .21 * esc, h, h + .26 * esc, { fina: true });
+    // Tramos del kasagi: respetan la curvatura sin rellenar el hueco bajo las puntas.
+    for (let i = 0; i < 12; i++) {
+      const L = w + 2.6 * esc, a = -1 + i / 6, b = a + 1 / 6, cerca = a * b <= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)), lejos = Math.max(Math.abs(a), Math.abs(b));
+      K.sol(L * (a + b) / 4, 0, L / 24, .29 * esc, h + esc * (.26 + .32 * cerca ** 3 - .0375 * lejos ** 2), h + esc * (.56 + .32 * lejos ** 3 + .0375 * lejos ** 2), { fina: true });
+    }
   }
   /* farol de piedra hexagonal: basa, fuste, plataforma, caja de luz con ventanas, tejadillo curvo y joya
      (apagado: sin luz propia, para los faroles que se encienden en el juego) */
@@ -474,7 +492,7 @@ if (cpO > -.5) {
     for (const e of [-1, 1]) { K.A(pieza(new THREE.ConeGeometry(.09, .3, 4), p, { x: e * .14, y: 2.58, z: .1, rz: -e * .25 }), 'tallada'); K.A(pieza(new THREE.CylinderGeometry(.06, .07, .55, 6), p, { x: e * .18, y: 1.32, z: .26 }), 'tallada'); }
     const cola = new THREE.TorusGeometry(.32, .11, 8, 14, Math.PI * 1.2); K.A(pieza(cola, p, { x: s * .32, y: 1.55, z: -.32, ry: Math.PI / 2, rz: -.6 }), 'tallada');
     K.A(pieza(new THREE.ConeGeometry(.3, .32, 12, 1, true), 0xb7332d, { y: 1.92, z: .14, rx: .15 }), 'laca');                             // babero
-    K.solC(0, 0, .8, 0, 2.8);
+    K.sol(0, 0, .75, .6, 0, .5, { fina: true }); K.solC(0, 0, .8, 0, 2.8, { fina: true });
   }
   /* barandilla cuadrada alrededor de un piso (lado L, a la altura y) */
   function barandilla(K, L, y, hex) {

@@ -86,9 +86,15 @@ const EscenasInicio = (() => {
     }
     geoCorazon.attributes.position.setUsage(THREE.DynamicDrawUsage);
     geoCorazon.computeBoundingSphere(); geoCorazon.boundingSphere.radius += .4;
-    actores = { g, akari, vecinos, fragmentos, nucleos, envoltura, hilo, pecho, geoCorazon,
+    const poses = [];
+    for (const n of [akari, ...vecinos]) n.g.traverse(o => { poses.push({ o, p: o.position.clone(), q: o.quaternion.clone() }); });
+    actores = { g, akari, vecinos, fragmentos, nucleos, envoltura, hilo, pecho, geoCorazon, poses,
       corazonBase, verticesCorazon, restosCorazon, contacto: new THREE.Vector3(), errorContacto: 0 };
     g.visible = false;
+  }
+  function limpiarPoses(A) {
+    A.poses.forEach(({ o, p, q }) => { o.position.copy(p); o.quaternion.copy(q); });
+    for (const n of [A.akari, ...A.vecinos]) n.accion.alza = n.accion.inclina = 0;
   }
   function intro(cb) {
     preparar(); const A = actores, S = sitio('faro'), y = S.h, H = A.hilo, C = Estr.corazon, CL = Estr.corazonLuz, F = FRACTURA;
@@ -372,7 +378,7 @@ const EscenasInicio = (() => {
     planos[8].fundir = ROTULO.fundir;
     Cin.util.arrancar(planos, () => {
       if (terminado) return; terminado = true;
-      H.limpiar(); A.g.visible = false; A.envoltura.opacidad = 0;
+      H.limpiar(); limpiarPoses(A); sonidos.clear(); UI.subtitulo(null); Cin.pose = null; A.g.visible = false; A.envoltura.opacidad = 0;
       A.fragmentos.forEach(h => h.opacidad = 0); A.nucleos.forEach(h => h.opacidad = 0);
       A.akari.g.visible = true; A.akari.g.scale.setScalar(1); A.akari.accion.inclina = 0;
       A.akari.g.traverse(o => { if (o.isMesh) { o.visible = true; o.material.opacity = 1; } });
@@ -401,7 +407,14 @@ const EscenasInicio = (() => {
   function recuerdo(cb, variante) {
     const v = variante || 0;
     preparar(); const A = actores, y = sitio('faro').h, R = RECUERDO;
+    const inicial = { hikari: Hikari.root.visible, lumi: Lumi.grupo.visible, taso: Tasogare.visible, lamp: Cin.lamp,
+      color: Render.ajustes.colorLugar, entorno: ENTORNO.e, interior: ENTORNO.interior,
+      capaP: Tasogare.capa.p.slice(), capaQ: Tasogare.capa.q.slice(), capaLista: Tasogare.capa.listo,
+      pos: Tasogare.root.position.clone(), giro: Tasogare.root.quaternion.clone(), canales: Tasogare.efectos(), punta: Tasogare.modelo.punta.visible,
+      huesos: Tasogare.modelo.huesos.map(b => ({ p: b.position.clone(), q: b.quaternion.clone() })) };
+    let terminado = false;
     const ocultos = Object.values(Sis.npcs).filter(n => n.g.visible); ocultos.forEach(n => n.g.visible = false);
+    limpiarPoses(A); A.hilo.limpiar(); A.envoltura.opacidad = 0; A.nucleos.forEach(h => h.opacidad = 0);
     A.g.visible = true; A.vecinos.forEach(n => n.g.visible = false); A.fragmentos.forEach(h => h.opacidad = 0);
     // Quieta en la escalinata, ante la puerta.
     A.akari.g.visible = true; A.akari.g.position.set(0, sueloEnJ(0, y + 6, 6.5) + 1.15, 6.5); A.akari.g.rotation.y = Math.PI; A.akari.ir(0, 6.5, .4);
@@ -428,9 +441,17 @@ const EscenasInicio = (() => {
       } }
     ];
     Cin.util.arrancar(planos, () => {
-      A.g.visible = false; A.hilo.limpiar(); A.vecinos.forEach(n => n.g.visible = true); A.akari.accion.inclina = 0;
-      ocultos.forEach(n => n.g.visible = true); Render.ajustes.colorLugar = 1; Estr.refrescarCorazon(); Hikari.mostrar(true); Lumi.grupo.visible = true;
-      Atmosfera.lunaNarrativa(1); Cin.lamp = null; Tasogare.mostrar(false); if (cb) cb();
+      if (terminado) return; terminado = true;
+      UI.subtitulo(null); Cin.pose = null; Cin.util.congelar(0); sonidos.clear();
+      A.g.visible = false; A.hilo.limpiar(); limpiarPoses(A); A.vecinos.forEach(n => n.g.visible = true); A.akari.accion.inclina = 0;
+      ocultos.forEach(n => n.g.visible = true); Render.ajustes.colorLugar = inicial.color;
+      A.akari.g.visible = true; A.akari.actualizar(0, 999, 999);
+      Hikari.mostrar(inicial.hikari); Lumi.grupo.visible = inicial.lumi;
+      Tasogare.reiniciar(); Tasogare.colocar(inicial.pos.x, inicial.pos.y, inicial.pos.z); Tasogare.root.quaternion.copy(inicial.giro);
+      Tasogare.modelo.huesos.forEach((b, i) => { b.position.copy(inicial.huesos[i].p); b.quaternion.copy(inicial.huesos[i].q); });
+      Tasogare.capa.p.set(inicial.capaP); Tasogare.capa.q.set(inicial.capaQ); Tasogare.capa.listo = inicial.capaLista;
+      Tasogare.root.updateMatrixWorld(true); Tasogare.efectos(inicial.canales); Tasogare.modelo.punta.visible = inicial.punta; Tasogare.mostrar(inicial.taso);
+      aplicarEntorno(inicial.entorno, inicial.interior); Atmosfera.lunaNarrativa(1); Cin.lamp = inicial.lamp; if (cb) cb();
     }, 'recuerdo');
   }
   function huida() {
@@ -441,7 +462,7 @@ const EscenasInicio = (() => {
         cam(desde.x - fx * 5, desde.y + 2.3, desde.z - fz * 5, p.x, p.y, p.z);
         Hikari.mover(desde.x, desde.y, desde.z, a); Lumi.actualizar(dt, desde.x, desde.y, desde.z, a, null, 0);
       }
-    }], () => { Cazadores.salir('pradera', null); UI.hud(true); J.camYaw = a; }, 'huidaInicio');
+    }], () => { UI.subtitulo(null); Cin.pose = null; Cazadores.salir('pradera', null); UI.hud(true); J.camYaw = a; }, 'huidaInicio');
   }
   Cin.intro = intro; Cin.huidaInicio = huida; Cin.recuerdo = recuerdo;
   Cin.RUTAS.intro = [[45, -123], [39, -108], [7, 23], [-4, 11], [-11, 23], [45, -123]];

@@ -79,7 +79,7 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
 
   /* ---------- objetos de la escena ---------- */
   const R = new THREE.Group(), B = [];
-  let malla, orejas, capa, cintas = [], alas = [], aura, marcasLlama = [], nLlamas = 3;
+  let malla, orejas, capa, cintas = [], alas = [], aura, marcasLlama = [], marcaPetalo = null, marcaManto = null, mantoId = 'manto_alba', nLlamas = 3;
   // arma: modelo en la mano derecha, funda y estela (modelos y trayectorias en 20-armas.js)
   let armaId, armaMano = null, armaFunda = null, estela = null, wArma = 0, wIzq = 0, poseLista = false;
   const MONTA = { q: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + .15, 0, 0)), p: new THREE.Vector3(0, -.045, .01) };
@@ -122,9 +122,32 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
     capa.mesh.name = 'Hikari_capa';
     const geoLlama = ModeloHikari.llama(), matLlama = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     marcasLlama = LLAMAS_CAPA.filas.map((j,k) => { const h = new THREE.Mesh(geoLlama, matLlama); h.name = 'Llama_' + (k+1); h.scale.set(HIKARI_DISENO.llamas.ancho, HIKARI_DISENO.llamas.alto, 1); scene.add(h); return h; });
+    const P_PET = HIKARI_DISENO.petalo || { columna: 2.3, fila: 11.2, ancho: .082, alto: .098 };
+    marcaPetalo = new THREE.Mesh(ModeloHikari.petalo ? ModeloHikari.petalo() : geoLlama, matLlama);
+    marcaPetalo.name = 'Petalo_bordado'; marcaPetalo.scale.set(P_PET.ancho, P_PET.alto, 1); marcaPetalo.visible = false; scene.add(marcaPetalo);
+    const P_EMB = HIKARI_DISENO.emblema || { columna: 4.5, fila: 11.3, ancho: .13, alto: .13 };
+    marcaManto = new THREE.Mesh(ModeloHikari.emblemaManto ? ModeloHikari.emblemaManto('manto_alba') : geoLlama, matLlama);
+    marcaManto.name = 'Manto_emblema'; marcaManto.scale.set(P_EMB.ancho, P_EMB.alto, 1); scene.add(marcaManto);
     for (let s = 0; s < 2; s++) { const t = new Tela(3, 12, .61, .02, .012, (u, v) => lin(COL.linea).multiplyScalar(1.15 - v * .4), { emissive: 0x1a6a62, emissiveIntensity: .65 }); t.mesh.name = 'Cinta_' + s; scene.add(t.mesh); cintas.push(t); }
     scene.add(R);
     return R;
+  }
+  function vestirManto(id) {
+    id = (HIKARI_DISENO.mantos && HIKARI_DISENO.mantos[id]) ? id : 'manto_alba';
+    if (!capa || id === mantoId) return;
+    mantoId = id;
+    const M = HIKARI_DISENO.mantos[id], atr = capa.mesh.geometry.attributes.color;
+    if (atr && ModeloHikari.colorManto) {
+      let k = 0;
+      for (let j = 0; j < capa.R; j++) for (let i = 0; i < capa.C; i++) {
+        const c = ModeloHikari.colorManto(id, i / (capa.C - 1), j / (capa.R - 1));
+        atr.setXYZ(k++, c.r, c.g, c.b);
+      }
+      atr.needsUpdate = true;
+    }
+    capa.mesh.material.color.setHex(0xffffff);
+    if (M && capa.mesh.material.emissive) capa.mesh.material.emissive.setHex(M.em);
+    if (marcaManto && ModeloHikari.emblemaManto) marcaManto.geometry = ModeloHikari.emblemaManto(id);
   }
   /* cambia el arma: modelo en la mano, funda en la cadera o la espalda y estela con el color del arma */
   const liberar = o => o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } });
@@ -137,7 +160,11 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
     if (id && F.funda) { const f = F.funda; armaFunda = Armas.funda(id); armaFunda.position.fromArray(f.pos); armaFunda.rotation.fromArray(f.rot); armaFunda.traverse(m => { if (m.isMesh) m.castShadow = true; }); hb(f.hueso).add(armaFunda); }
     estela = new Armas.Estela(F.estela); scene.add(estela.mesh);
   }
-  function equipar(id, mascara) { if ((id || null) !== armaId) montar(id || null); orejas.visible = !!mascara; }
+  function equipar(id, mascara, manto) {
+    if ((id || null) !== armaId) montar(id || null);
+    orejas.visible = !!mascara;
+    vestirManto(manto || (typeof Sis !== 'undefined' && Sis.ST && Sis.ST.eq && (Sis.ST.eq.aspectoManto || Sis.ST.eq.manto)) || 'manto_alba');
+  }
 
   /* ---------- estado de la animación ---------- */
   const P = { hipY: 0, hipX: 0, lean: 0, roll: 0, twist: 0, pyaw: 0, spine: 0, head: 0, headY: 0, aL: [0, .1, .2], aR: [0, .1, .2], lL: [0, 0], lR: [0, 0], wIK: 0 };
@@ -257,8 +284,12 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
       else { T.lL = [.3, .45]; T.lR = [.05, .6]; T.aL = [.3, 1.0, .35]; T.aR = [.35, 1.05, .35]; T.lean = .1 + clamp(-S.vy * .012, 0, .25); }
       rate = 9;
     }
-    if (S.planeo) { const flota = Math.sin(tt * 1.8); T.lean = 1.18; T.aL = [.3 + flota * .035, 1.4, .12]; T.aR = [.3 - flota * .035, 1.4, .12]; T.lL = [-.3, .2]; T.lR = [-.4, .16]; T.head = -.5; T.roll = -clamp(S.giro, -1, 1) * .55; T.hipY = .1 + flota * CAPA.flotacion; T.spine = flota * .025; rate = 7; }
-    if (S.nada) { const nf = Math.sin(tt * 5.5 * (.4 + vel * .25)); T.lean = vel > .3 ? 1.15 : .15; T.aL = [nf * 1.4 + .6, .35, .3]; T.aR = [-nf * 1.4 + .6, .35, .3]; T.lL = [Math.sin(tt * 9) * .35, .2]; T.lR = [-Math.sin(tt * 9) * .35, .2]; T.hipY = -.15; T.head = -.35; }
+    if (S.planeo) { const flota = Math.sin(tt * 1.8), baja = smooth(-3.2, -.4, S.vy || -1.6); T.lean = lerp(.65, 1.18, baja); T.aL = [.3 + flota * .035, 1.4, .12]; T.aR = [.3 - flota * .035, 1.4, .12]; T.lL = [-.3 * baja, .2]; T.lR = [-.4 * baja, .16]; T.head = -.5 * baja; T.roll = -clamp(S.giro, -1, 1) * .55; T.hipY = .1 * baja + flota * CAPA.flotacion; T.spine = flota * .025; rate = 8; }
+    if (S.nada) {
+      const inc = clamp(-(S.vy || 0) * .14, -.38, .42), rap = !!S.nadoRapido && vel > .3;
+      if (rap) { const nf = Math.sin(tt * 9.5), pat = Math.sin(tt * 14); T.lean = 1.28 + inc; T.twist = nf * .22; T.aL = [nf * 1.55 + .75, .28, .25 + Math.max(0, -nf) * .35]; T.aR = [-nf * 1.55 + .75, .28, .25 + Math.max(0, nf) * .35]; T.lL = [pat * .48, .18]; T.lR = [-pat * .48, .18]; T.hipY = -.12; T.head = -.42; rate = 15; }
+      else { const nf = Math.sin(tt * (2.6 + vel * .38)), br = Math.max(0, -nf), pat = Math.max(0, Math.sin(tt * 5.2 - 1.1)); T.lean = (vel > .25 ? 1.04 : .18) + inc; T.aL = [nf * .85 + .55, .32 + br * .55, .28 + Math.max(0, nf) * .45]; T.aR = [nf * .85 + .55, .32 + br * .55, .28 + Math.max(0, nf) * .45]; T.lL = [pat * .42 - .12, .22 + pat * .55]; T.lR = [pat * .42 - .12, .22 + pat * .55]; T.hipY = -.15 + nf * .03; T.head = -.32; rate = 10; }
+    }
     if (S.desliza) { T.lean = -.42; T.hipY = -.24; T.lL = [1.25, .25]; T.lR = [.45, 1.75]; T.aL = [.6, 1.1, .4]; T.aR = [.3, .8, .3]; T.head = .3; T.twist = .25; rate = 14; }
     if (S.trepa) { const c = Math.sin(tt * 5.5 * clamp(S.trepaVel || 0, .15, 1)); T.lean = -.08; T.aL = [2.75 + c * .35, .3, .5 - c * .4]; T.aR = [2.75 - c * .35, .3, .5 + c * .4]; T.lL = [.9 - c * .5, 1.1 - c * .4]; T.lR = [.9 + c * .5, 1.1 + c * .4]; T.head = .35; T.hipY = -.04; rate = 14; }
     if (S.aupa) { const k = clamp(S.aupa, 0, 1); T.aL = [lerp(2.6, .5, k), .35, lerp(.4, 1.6, k)]; T.aR = [lerp(2.6, .5, k), .35, lerp(.4, 1.6, k)]; T.lL = [lerp(.8, 1.4, k), lerp(1.2, 1.9, k)]; T.lR = [lerp(.3, .6, k), lerp(.6, 1.2, k)]; T.lean = lerp(.1, .5, k); rate = 18; }
@@ -434,19 +465,31 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
     const p = capa.p, C = capa.C, i0 = clamp(Math.floor(i),0,C-2), j0 = clamp(Math.floor(j),0,capa.R-2), f = clamp(i-i0,0,1), t = clamp(j-j0,0,1), a = (j0*C+i0)*3, b=a+C*3;
     return v.set(...[0,1,2].map(k => lerp(lerp(p[a+k],p[a+3+k],f),lerp(p[b+k],p[b+3+k],f),t)));
   }
+  function adherirCapa(h, i, j) {
+    puntoCapa(i, j, mlP);
+    puntoCapa(i + .5, j, mlU).sub(puntoCapa(i - .5, j, mlT));          // a lo ancho
+    puntoCapa(i, j + 1, mlV).sub(puntoCapa(i, j - 1, mlT));            // a lo largo
+    mlU.cross(mlV).normalize(); if (mlU.dot(mlT.copy(mlP).sub(mlCentro)) < 0) mlU.negate();   // hacia fuera del cuerpo
+    h.position.copy(mlP).addScaledVector(mlU, LLAMAS_CAPA.fuera);
+    mlT.copy(mlU); puntoCapa(i + .5, j, mlV).sub(puntoCapa(i - .5, j, mlC)).normalize().negate(); mlC.crossVectors(mlT, mlV).normalize();
+    _m.makeBasis(mlV, mlC, mlT); h.quaternion.setFromRotationMatrix(_m);
+  }
   function marcarLlamas(pecho) {
     pecho.getWorldPosition(mlCentro);
     LLAMAS_CAPA.filas.forEach((j, k) => {
-      const i=LLAMAS_CAPA.columna;
       const h = marcasLlama[k]; h.visible = k < nLlamas && R.visible; if (!h.visible) return;
-      puntoCapa(i, j, mlP);
-      puntoCapa(i + .5, j, mlU).sub(puntoCapa(i - .5, j, mlT));          // a lo ancho
-      puntoCapa(i, j + 1, mlV).sub(puntoCapa(i, j - 1, mlT));            // a lo largo
-      mlU.cross(mlV).normalize(); if (mlU.dot(mlT.copy(mlP).sub(mlCentro)) < 0) mlU.negate();   // hacia fuera del cuerpo
-      h.position.copy(mlP).addScaledVector(mlU, LLAMAS_CAPA.fuera);
-      mlT.copy(mlU); puntoCapa(i+.5,j,mlV).sub(puntoCapa(i-.5,j,mlC)).normalize().negate(); mlC.crossVectors(mlT,mlV).normalize();
-      _m.makeBasis(mlV,mlC,mlT); h.quaternion.setFromRotationMatrix(_m);
+      adherirCapa(h, LLAMAS_CAPA.columna, j);
     });
+    if (marcaPetalo) {
+      const P_PET = HIKARI_DISENO.petalo || { columna: 2.3, fila: 11.2 };
+      marcaPetalo.visible = R.visible && typeof Sis !== 'undefined' && Sis.don && Sis.don('cerezo');
+      if (marcaPetalo.visible) adherirCapa(marcaPetalo, P_PET.columna, P_PET.fila);
+    }
+    if (marcaManto) {
+      const P_EMB = HIKARI_DISENO.emblema || { columna: 4.5, fila: 11.3 };
+      marcaManto.visible = R.visible;
+      if (marcaManto.visible) adherirCapa(marcaManto, P_EMB.columna, P_EMB.fila);
+    }
   }
   function llamas(n) { nLlamas = n; }
   /* la capa no atraviesa la espalda ni la cadera: el torso es una elipse y la capa se ciñe a ella; además el centro
@@ -486,6 +529,8 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
   function mostrar(v) {
     if (v && !R.visible) reiniciarTela();
     R.visible = capa.mesh.visible = v; cintas.forEach(c => c.mesh.visible = v); marcasLlama.forEach((h, k) => h.visible = v && k < nLlamas);
+    if (marcaPetalo) marcaPetalo.visible = v && typeof Sis !== 'undefined' && Sis.don && Sis.don('cerezo');
+    if (marcaManto) marcaManto.visible = v;
     if (!v && estela) estela.mesh.visible = false;
   }
   // Reinicio determinista para generar clips portables y revisar poses sin heredar la anterior.
@@ -495,7 +540,7 @@ totalEmissiveRadiance += vColor*(vMat.y*uBrillo + uRelleno*uBrillo) + uColorBord
     HUESOS.forEach((h,i) => { B[i].position.set(h[2],h[3],h[4]); B[i].quaternion.identity(); });
     reiniciarTela();
   }
-  return { crear, animar, mover, mostrar, llevaFarol, grieta, equipar, reiniciarTela, reiniciarAnimacion, llamas, material, root: R, MARCHA,
+  return { crear, animar, mover, mostrar, llevaFarol, grieta, equipar, vestirManto, reiniciarTela, reiniciarAnimacion, llamas, material, root: R, MARCHA,
     get capa() { return capa; }, get modelo() { return { malla, huesos: B, definicion: HUESOS, alas, grieta: grietaM }; },
     _marcha: () => ({ fase, pies: pies.map(p => ({ aire: p.aire, t: +p.t.toFixed(2), dur: +p.dur.toFixed(3), x: +(p.pos.x - R.position.x).toFixed(2), z: +(p.pos.z - R.position.z).toFixed(2) })) }),
     /* para las pruebas: cuánto se cruza cada pie (lat < 0: al lado contrario), su distancia a la cadera sobre lo que alcanza la pierna y el giro de cada muslo */

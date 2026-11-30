@@ -83,7 +83,10 @@ function ArenasGolem(K) {
       const P = ARENA_MAREA.plataforma;
       for (let k = 0; k < 4; k++) {
         const a = ang0 + Math.PI / 4 + k * Math.PI / 2, p = enAng(a, P.r);
-        Sol.add(p.x, p.z, P.lado / 2, P.lado / 2, a, y - 1, y + P.alto); Sol.add(p.x, p.z, (P.lado + .16) / 2, (P.lado + .16) / 2, a, y + P.alto - .16, y + P.alto); Sol.add(p.x, p.z, P.peldaño / 2, P.peldaño / 2, a, y - 1, y + P.altoPeldaño);
+        // Peldaño, cuerpo y losa ocupan intervalos verticales contiguos.
+        Sol.add(p.x, p.z, P.peldaño / 2, P.peldaño / 2, a, y - .2, y + P.altoPeldaño).fina = true;
+        Sol.add(p.x, p.z, (P.lado - .1) / 2, (P.lado - .1) / 2, a, y + P.altoPeldaño, y + P.alto - .16).fina = true;
+        Sol.add(p.x, p.z, (P.lado + .16) / 2, (P.lado + .16) / 2, a, y + P.alto - .16, y + P.alto).fina = true;
         B.plataformas.push(p);
       }
       // rocas de musgo junto al bordillo del estanque: bajas, se pisan
@@ -201,7 +204,7 @@ function ArenasGolem(K) {
     if (id === 'marea') {
       const M = ARENA_MAREA, P = M.plataforma, T = M.torii, rb = M.estanque + .35;
       // bordillo de sillares alrededor del estanque, con alguna roca de musgo
-      for (let i = 0; i < M.bordillo; i++) { const a = (i + .5) / M.bordillo * TAU; k.bx(TAU * rb / M.bordillo - .08, .32, .7, 0x8a8984, A.x + Math.sin(a) * rb, y - .1, A.z + Math.cos(a) * rb, { clase: 'piedra', ry: a, var: .12 }); }
+      for (let i = 0; i < M.bordillo; i++) { const a = (i + .5) / M.bordillo * TAU; k.bx(TAU * rb / M.bordillo - .08, .32, .7, 0x8a8984, A.x + Math.sin(a) * rb, y - .1, A.z + Math.cos(a) * rb, { clase: 'piedra', ry: a, var: .12 }); k.sol(A.x + Math.sin(a) * rb, A.z + Math.cos(a) * rb, (TAU * rb / M.bordillo - .08) / 2, .35, y - .1, y + .22, { ry: a, fina: true }); }
       for (let i = 0; i < 3; i++) { const a = ang0 + 1.2 + i * 1.9; k.roca(1.2, .7, 1, 0x6f8a5a, A.x + Math.sin(a) * (rb + .4), y + .2, A.z + Math.cos(a) * (rb + .4), 130 + i, 'roca', a); }
       // nenúfares sobre el agua (el centro queda libre: de ahí sale el gólem)
       for (let i = 0; i < M.nenufares; i++) { const a = i / M.nenufares * TAU + .4, d = 3.1 + (i % 3) * .5, m = k.marca(); Arquitectura.nenufar(k, i % 2 === 0); k.mover(m, A.x + Math.sin(a) * d, y + .08, A.z + Math.cos(a) * d); }
@@ -219,7 +222,7 @@ function ArenasGolem(K) {
         const m = k.marca(); Arquitectura.toro(k, P.farol); k.mover(m, f.x, y + P.alto, f.z, a);
       }
       // camino de piedras desde la entrada hasta el estanque y torii en la boca del anillo
-      for (let i = 0; i < M.pasos; i++) { const d = rb + 2.6 + i * (T.r - rb - 4) / (M.pasos - 1), p = enAng(ang0 + (i % 2 ? .05 : -.05), d); k.cy(.62, .7, .14, 9, 0x8a8984, p.x, y - .04, p.z, { clase: 'piedra', ry: i }); }
+      for (let i = 0; i < M.pasos; i++) { const d = rb + 2.6 + i * (T.r - rb - 4) / (M.pasos - 1), p = enAng(ang0 + (i % 2 ? .05 : -.05), d); k.cy(.62, .7, .14, 9, 0x8a8984, p.x, y - .04, p.z, { clase: 'piedra', ry: i }); k.solC(p.x, p.z, .7, y - .04, y + .1, { fina: true }); }
       { const p = enAng(ang0, T.r), m = k.marca(); Arquitectura.torii(k, T.esc, T.color); k.mover(m, p.x, y - .05, p.z, ang0); }
     }
     if (id === 'cerezo') for (let i = 0; i < 3; i++) {

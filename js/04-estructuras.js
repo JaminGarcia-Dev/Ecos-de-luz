@@ -194,7 +194,14 @@ const Estr = (() => {
       case 1: x.beginPath(); x.moveTo(256, 90); x.lineTo(256, 340); x.stroke(); for (let i = 0; i < 4; i++) { const y = 120 + i * 60, w = 90 - i * 14; x.beginPath(); x.moveTo(256 - w, y + 20); x.quadraticCurveTo(256, y - 20, 256 + w, y + 20); x.stroke(); } sol(256, 60, 22); break;
       case 2: for (let i = 0; i < 3; i++) { const X = 90 + i * 140; x.strokeRect(X, 230, 90, 80); x.beginPath(); x.moveTo(X - 14, 230); x.lineTo(X + 45, 180); x.lineTo(X + 104, 230); x.stroke(); } sol(420, 90, 30); break;
       case 3: for (let r = 0; r < 4; r++) { x.beginPath(); for (let i = 0; i <= 40; i++) { const X = 30 + i * 11.5, Y = 150 + r * 55 + Math.sin(i * .6 + r) * 14; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); } x.beginPath(); x.arc(256, 70, 22, 0, TAU); x.fill(); break;
-      case 4: x.beginPath(); x.moveTo(256, 360); x.quadraticCurveTo(230, 260, 256, 190); x.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; x.beginPath(); x.ellipse(256 + Math.cos(a) * 60, 150 + Math.sin(a) * 50, 28, 14, a, 0, TAU); x.stroke(); } break;
+      case 4:
+        x.beginPath(); x.arc(256, 82, 45, 0, TAU); x.stroke();
+        x.beginPath(); x.arc(256, 171, 22, 0, TAU); x.stroke();
+        x.beginPath(); x.moveTo(256, 193); x.lineTo(195, 326); x.lineTo(317, 326); x.closePath(); x.stroke();
+        x.beginPath(); x.ellipse(357, 305, 29, 18, 0, 0, TAU); x.stroke();
+        x.beginPath(); x.arc(370, 279, 14, 0, TAU); x.stroke();
+        for (const [X, a] of [[363, -.18], [376, .18]]) { x.beginPath(); x.ellipse(X, 254, 5, 17, a, 0, TAU); x.stroke(); }
+        break;
       case 5: x.beginPath(); x.moveTo(60, 350); x.lineTo(256, 70); x.lineTo(452, 350); x.stroke(); x.beginPath(); x.moveTo(210, 140); x.lineTo(240, 170); x.lineTo(256, 140); x.lineTo(280, 175); x.lineTo(310, 140); x.stroke(); x.beginPath(); x.moveTo(40, 120); x.quadraticCurveTo(120, 100, 200, 120); x.stroke(); break;
       case 6: for (let i = 0; i < 5; i++) x.strokeRect(120 + i * 22, 330 - i * 50, 272 - i * 44, 46); sol(420, 80, 28); break;
       case 7: x.beginPath(); x.arc(256, 130, 34, 0, TAU); x.stroke(); x.beginPath(); x.moveTo(256, 164); x.lineTo(256, 250); x.moveTo(256, 190); x.quadraticCurveTo(190, 200, 150, 290); x.moveTo(256, 190); x.quadraticCurveTo(322, 200, 362, 290); x.stroke(); x.beginPath(); x.moveTo(256, 250); x.lineTo(226, 350); x.moveTo(256, 250); x.lineTo(286, 350); x.stroke(); for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(70 + i * 124, 60 + (i % 2) * 30, 8, 0, TAU); x.fill(); } break;
@@ -477,6 +484,10 @@ const Estr = (() => {
     for (const m of E.murales) {
       const avisa = farol && m.visto && !ocultos[m.k]; m.brillo.color.setHex(avisa ? MO.aviso : 0xffd27a);
       m.brillo.opacidad = damp(m.brillo.opacidad, !m.visto || avisa ? .5 + .25 * Math.sin(t * 2 + m.k) : 0, 3, dt);
+      if (m.sorpresaT > 0) {
+        m.sorpresaT = Math.max(0, m.sorpresaT - dt);
+        m.brillo.opacidad = Math.max(m.brillo.opacidad, .8 * smooth(0, .4, 2 - m.sorpresaT) * smooth(0, .4, m.sorpresaT));
+      }
       m.revela = damp(m.revela, farol ? smooth(MO.revela[1], MO.revela[0], Math.hypot(px - m.x, pz - m.z)) : 0, 2.5, dt);
       m.oculta.visible = m.revela > .01; m.oculta.material.opacity = m.revela * MO.opacidad * (.85 + .15 * Math.sin(t * 7 + m.k * 2));
     }

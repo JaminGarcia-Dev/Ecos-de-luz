@@ -80,7 +80,7 @@ const GUION = {
       don: { nom: 'Pétalo bordado', txt: 'Un pétalo para el camino.' }, pista: 'La mano del relieve hace ese mismo gesto.', liberacion: GUARDIANES_LIBERACION },
     marea: { id: 'marea', nombre: 'León', oficio: 'Calafate', frase: 'Sujeta la cuerda.', despedida: 'Hay sitio en la orilla.',
       don: { nom: 'Brazada serena', txt: 'El nado rápido gasta un 3 % menos de luz.' }, pista: 'Ese nudo lo usábamos en los amarres.', liberacion: GUARDIANES_LIBERACION },
-    arena: { id: 'arena', nombre: 'Inés', oficio: 'Copista', frase: 'Guarda la copia.', despedida: 'Que puedan leerlo.',
+    arena: { esquema: 'El esquema de la plataforma muestra dos circuitos: la Luna Dorada en el núcleo inferior del faro, cautiva como fuente, y la máscara de la Luna Roja arriba repartiendo solo una fracción y desviando las ofrendas.', id: 'arena', nombre: 'Inés', oficio: 'Copista', frase: 'Guarda la copia.', despedida: 'Que puedan leerlo.',
       don: { nom: 'Copia conservada', txt: 'El esquema queda junto a tus notas.' }, pista: 'La copia lleva la marca de esa mano.', liberacion: GUARDIANES_LIBERACION },
     musgoso: { id: 'musgoso', nombre: 'Bruno', oficio: 'Cantero', frase: 'Deja libre el paso.', despedida: 'El paso queda libre.',
       don: { nom: 'Costura firme', txt: 'Planear gasta un 3 % menos de luz.' }, pista: 'Estas marcas guiaban a quienes reparaban el paso.', liberacion: GUARDIANES_LIBERACION },
