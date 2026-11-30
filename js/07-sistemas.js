@@ -148,7 +148,7 @@ const Sis = (() => {
   }
   function usar(id) {
     const it = ITEMS[id]; if (!it || !tiene(id)) return false;
-    if (it.tipo === 'cons') { if (it.hp && ST.hp >= hpMax() && !it.luz) { UI.aviso('Ya tienes la vida al máximo'); return false; } if (it.luz && !it.hp && ST.luz >= luzMax()) { UI.aviso('Ya tienes la luz al máximo'); return false; }
+    if (it.tipo === 'cons') { if (it.hp && it.luz && ST.hp >= hpMax() && ST.luz >= luzMax()) { UI.aviso('Ya tienes la vida y la luz al máximo'); return false; } if (it.hp && ST.hp >= hpMax() && !it.luz) { UI.aviso('Ya tienes la vida al máximo'); return false; } if (it.luz && !it.hp && ST.luz >= luzMax()) { UI.aviso('Ya tienes la luz al máximo'); return false; }
       ST.hp = Math.min(hpMax(), ST.hp + (it.hp || 0)); ST.luz = Math.min(luzMax(), ST.luz + (it.luz || 0)); quitar(id, 1); Sonido.sfx('recoger'); Bus.emit('curar', it); return true; }
     equipar(id); return false;
   }

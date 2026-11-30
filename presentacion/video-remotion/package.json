@@ -1,0 +1,19 @@
+{
+  "name": "ecos-de-luz-video-comercial",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts EcosComercial ../ecos-de-luz-comercial.mp4 --codec h264 --crf 17 --overwrite"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
+    "@remotion/motion-blur": "4.0.540",
+    "@remotion/transitions": "4.0.540",
+    "gsap": "^3.12.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.540"
+  }
+}

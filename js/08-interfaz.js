@@ -11,10 +11,10 @@ const UI = (() => {
   /* insertos del mapa: medidas en píxeles sobre el lienzo de referencia de 700; salida de la flecha en metros */
   const MAPA_INSERTO = { lado: 150, margen: 10, cabecera: 26, relleno: 5, letra: 12, despeje: 20, salida: 45, punta: 6, trazo: 4 };
   /* rótulos: dura lo que su animación (CSS #banner.on) más un hueco; como mucho 'cola' esperando */
-  const ROTULO = { dura: 4.6, hueco: .4, cola: 3 };
+  const ROTULO = { dura: 4.6, hueco: .4, cola: 16 };
   /* subtítulos: al cambiar de línea, la anterior se funde (ms, igual que la transición de #subtitulo) antes de la nueva */
   const SUBT = { cambio: 450 }; let subTok = 0;
-  const colaRot = []; let tRotFin = 0, tFundidoFin = 0, enCine = false;
+  const colaRot = []; let tRotFin = 0, tFundidoFin = 0, bActual = '', enCine = false;
   const CONSEJOS = ['Si te quedas quieto y agachado ({agacharse}), los animales curiosos se acercan.', 'Los animales solo se defienden si los golpeas. Y no mueren: se calman.', 'Mantén {saltar} en el aire para planear. Cuanta más luz tengas, más durará.',
     'Las corrientes de aire cálido te elevan: planea sobre ellas para llegar a la cima.', 'Los murales guardan la historia del valle. Son ocho.', 'Esquiva con {esquivar}: tienes unos instantes de invulnerabilidad.'];
   /* teclas en los textos: un texto (misión, aviso, pista, rótulo, menú) nombra la acción entre llaves, {interactuar}, y
@@ -45,6 +45,9 @@ const UI = (() => {
       if (act === 'tab') { U_.tab = v; render(); Sonido.sfx('ui'); }
       else if (act === 'seguir') { Sis.seguir(v); render(); }
       else if (act === 'usar') { Sis.usar(v); render(); }
+      else if (act === 'aspectoManto') { if (Sis.equiparAspecto) Sis.equiparAspecto(v); else { Sis.ST.eq.aspectoManto = v; Sis.guardar(); } render(); Sonido.sfx('ui'); }
+      else if (act === 'efectoManto') { Sis.equipar(v); render(); }
+      else if (act === 'vistaLuz') { U_.vistaNoche = !U_.vistaNoche; render(); Sonido.sfx('ui'); }
       else if (act === 'cocinar') { Sis.cocinar(+v); render(); }
       else if (act === 'mejorar') { Sis.mejorar(v); render(); }
       else if (act === 'viajar') { if (U_.onViaje) U_.onViaje(v); }

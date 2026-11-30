@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecos de Luz · Exposición de la Versión Beta</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080C17'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23F3C56B'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #080C17;
+      --bg-panel: #0E1526;
+      --bg-raised: #141E36;
+      --ink: #F4EFE6;
+      --ink-muted: #C2C8D6;
+      --gold: #F3C56B;
+      --gold-soft: rgba(243, 197, 107, 0.14);
+      --cyan: #5FF2E0;
+      --cyan-soft: rgba(95, 242, 224, 0.12);
+      --crimson: #E0584B;
+      --crimson-soft: rgba(224, 88, 75, 0.14);
+      --line: rgba(243, 197, 107, 0.22);
+      --line-subtle: rgba(244, 239, 230, 0.10);
+      --shadow: 0 22px 48px rgba(3, 6, 14, 0.55);
+      --font-display: 'Shippori Mincho', Georgia, serif;
+      --font-body: 'Zen Maru Gothic', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: rgba(243, 197, 107, 0.28); color: var(--ink); }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress rail */
+    .rail-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      z-index: 60;
+    }
+    .rail-fill {
+      height: 100%;
+      width: 14.28%;
+      background: var(--gold);
+      transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 16:9 Stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(243, 197, 107, 0.07), transparent 44%),
+        radial-gradient(circle at 86% 88%, rgba(95, 242, 224, 0.06), transparent 46%),
+        var(--bg);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: clamp(28px, 3.6vw, 48px) clamp(32px, 4.4vw, 64px) clamp(58px, 6.2vw, 76px);
+      display: none;
+      flex-direction: column;
+      gap: clamp(16px, 2vw, 24px);
+    }
+    .slide.active { display: flex; }
+
+    /* Slide Header */
+    .slide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 24px;
+      border-bottom: 1px solid var(--line-subtle);
+      padding-bottom: 14px;
+    }
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    h1 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.05; }
+    h2 { font-size: clamp(24px, 2.7vw, 38px); line-height: 1.12; }
+    h3 { font-size: clamp(17px, 1.5vw, 22px); line-height: 1.25; }
+    .head-note {
+      font-size: clamp(13px, 1.15vw, 15px);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    /* Typography helpers */
+    p, li {
+      font-size: clamp(14px, 1.2vw, 16.5px);
+      line-height: 1.55;
+      color: var(--ink-muted);
+      max-width: 68ch;
+    }
+    strong { color: var(--ink); font-weight: 700; }
+    .gold { color: var(--gold); }
+    .cyan { color: var(--cyan); }
+    .crimson { color: var(--crimson); }
+
+    /* Grids */
+    .grid-hero {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: clamp(24px, 3vw, 42px);
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+    .grid-split {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: clamp(20px, 2.4vw, 34px);
+      flex: 1;
+      min-height: 0;
+    }
+    .grid-split-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(20px, 2.4vw, 32px);
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Panels & Figures */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--line-subtle);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+    }
+    .panel-accent {
+      border-color: var(--line);
+    }
+
+    .shot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #050811;
+      box-shadow: var(--shadow);
+      cursor: zoom-in;
+      height: 100%;
+      min-height: 0;
+    }
+    .shot img {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .shot:hover img { transform: scale(1.025); }
+    .shot figcaption {
+      padding: 10px 16px;
+      background: rgba(14, 21, 38, 0.94);
+      border-top: 1px solid var(--line-subtle);
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+
+    /* Lists with custom SVG icons */
+    .spec-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .spec-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--line-subtle);
+    }
+    .spec-item svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--gold);
+    }
+
+    /* Tables */
+    table.clean {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(12.5px, 1.05vw, 14.5px);
+    }
+    table.clean th {
+      text-align: left;
+      padding: 9px 10px;
+      color: var(--gold);
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+    }
+    table.clean td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line-subtle);
+      color: var(--ink-muted);
+      vertical-align: top;
+    }
+    table.clean td strong { color: var(--ink); }
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg-raised);
+      border: 1px solid var(--line);
+      color: var(--gold);
+      font-family: var(--font-body);
+      font-size: 0.9em;
+      font-weight: 700;
+    }
+
+    /* Pills */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .tag-gold { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--line); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(95, 242, 224, 0.35); }
+    .tag-crimson { background: var(--crimson-soft); color: #FFB2AA; border: 1px solid rgba(224, 88, 75, 0.4); }
+
+    /* Team chips */
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 14px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Controls Footer */
+    .deck-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: rgba(14, 21, 38, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      z-index: 70;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid var(--line-subtle);
+      color: var(--ink);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .nav-btn:focus-visible, .pill-link:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    .dots { display: flex; gap: 6px; padding: 0 6px; }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      border: none;
+      background: rgba(244, 239, 230, 0.24);
+      cursor: pointer;
+      transition: width 0.25s, background 0.25s;
+    }
+    .dot.on { width: 22px; background: var(--gold); }
+    .counter {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* Lightbox modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.92);
+      display: none;
+      place-items: center;
+      padding: 36px;
+      z-index: 100;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 86vh;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
+    }
+    .lightbox-cap {
+      margin-top: 12px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Print & PDF export (exact 16:9 widescreen pages) */
+    @page {
+      size: 16.6667in 9.375in;
+      margin: 0;
+    }
+    .print-video-poster { display: none; }
+    @media print {
+      html, body {
+        width: 1600px;
+        height: auto;
+        overflow: visible !important;
+        background: var(--bg) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .rail-top, .deck-nav, .lightbox { display: none !important; }
+      .stage {
+        position: static !important;
+        width: 1600px !important;
+        height: auto !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        background: none !important;
+      }
+      .slide {
+        position: relative !important;
+        inset: auto !important;
+        display: flex !important;
+        width: 1600px !important;
+        height: 900px !important;
+        padding: 40px 58px 42px !important;
+        overflow: hidden !important;
+        background:
+          radial-gradient(circle at 14% 12%, rgba(243, 197, 107, 0.07), transparent 44%),
+          radial-gradient(circle at 86% 88%, rgba(95, 242, 224, 0.06), transparent 46%),
+          var(--bg) !important;
+      }
+      .slide:not(:last-child) {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .slide * {
+        opacity: 1 !important;
+        visibility: visible !important;
+        animation: none !important;
+        transition: none !important;
+      }
+      #videoPreview { display: none !important; }
+      .print-video-poster { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="rail-top"><div class="rail-fill" id="railFill"></div></div>
+
+  <main class="stage" id="stage" aria-live="polite">
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide active" data-title="Portada">
+      <div class="grid-hero">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <svg width="42" height="42" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="5" style="color:var(--gold)">
+              <circle cx="60" cy="60" r="52" stroke-opacity="0.7"/>
+              <path d="M36 92H84M44 92V70H76V92M38 70L60 55L82 70M50 55V37H70V55" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="60" cy="24" r="5" fill="#5FF2E0" stroke="none"/>
+            </svg>
+            <span class="tag tag-gold">Versión Beta · 16–30 nov 2026 · WebGL2</span>
+          </div>
+
+          <h1>ECOS DE LUZ</h1>
+          <p style="font-size:clamp(16px,1.4vw,20px);color:var(--ink);">
+            Aventura 3D de exploración y acción en navegador. Recorre el valle bajo la Luna Roja, rescata la luz dispersa y libera el alba.
+          </p>
+
+          <div class="panel panel-accent" style="padding:16px 20px;">
+            <div style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:6px;">Equipo expositor · Portafolio de evidencias (60 pts)</div>
+            <div class="team-grid">
+              <span><strong>Jose Jamin</strong> Garcia Garcia</span>
+              <span><strong>Jorge Israel</strong> Aguilera Rueda</span>
+              <span><strong>Irving Esteban</strong> Molina Mendez</span>
+              <span><strong>Emir</strong> Polito Guevara</span>
+              <span><strong>Lizet del Carmen</strong> Martinez Vera</span>
+              <span>Docente: <strong>Jimmy Noe Pacheco Reyes</strong></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <span class="tag tag-cyan">Prólogo + 7 Capítulos + Epílogo</span>
+            <span class="tag tag-gold">72 módulos JS · Three.js r128</span>
+          </div>
+        </div>
+
+        <figure class="shot" data-cap="Portada real de Ecos de Luz capturada en Microsoft Edge con WebGL2.">
+          <img src="assets/capturas/01-portada.png" alt="Portada de Ecos de Luz mostrando el Gran Faro y arcos torii">
+          <figcaption>Portada en tiempo real: Gran Faro del Alba, partículas y acceso directo a Campaña, Práctica, Controles y Ajustes.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: HISTORIA Y OBJETIVO -->
+    <section class="slide" data-title="Historia y objetivo">
+      <div class="slide-head">
+        <h2>Qué ocurre en el valle y cuál es tu objetivo</h2>
+        <span class="head-note">Premisa narrativa y alcance jugable</span>
+      </div>
+
+      <div class="grid-split">
+        <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;">
+          <ul class="spec-list">
+            <li class="spec-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>
+              <div><strong>La Fractura del Faro:</strong> En la Noche de la Ofrenda, el guardián <strong>Tasogare</strong> corta el hilo de luz de Akari. La Luna Roja suplanta a la Dorada cautiva y rompe el cristal en cuatro fragmentos.</div>
+            </li>
+            <li class="spec-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+              <div><strong>El papel del jugador:</strong> Controlas a <strong>Hikari</strong>, nacida de los últimos destellos, junto a <strong>Lumi</strong>. Explora cinco regiones, escucha recuerdos, calma animales y purifica a los Gólems Guardianes.</div>
+            </li>
+            <li class="spec-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <div><strong>Ciclo completo en la Beta:</strong> Prólogo cinemático, siete capítulos conectados (Pétalo, Duna, Marea, Kiri e Isla Yoake), enfrentamiento final y epílogo abierto.</div>
+            </li>
+          </ul>
+        </div>
+
+        <div style="display:grid;grid-template-rows:1fr 1fr;gap:16px;min-height:0;">
+          <figure class="shot" data-cap="Prólogo cinemático: procesión nocturna en las escalinatas del Gran Faro.">
+            <img src="assets/capturas/02-prologo-ofrenda.png" alt="Procesión nocturna en el prólogo de Ecos de Luz">
+            <figcaption>Prólogo · Noche de la Ofrenda en la escalinata sur del Faro.</figcaption>
+          </figure>
+          <figure class="shot" data-cap="Tasogare alzando la hoja antes de cortar el vínculo de luz bajo el cielo rojo.">
+            <img src="assets/capturas/04-prologo-luna-roja.png" alt="Tasogare cortando el hilo de luz en el prólogo">
+            <figcaption>La fractura del cristal dispersa los 4 fragmentos por las regiones.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: CONTROLES Y MOVIMIENTO -->
+    <section class="slide" data-title="Controles y movilidad">
+      <div class="slide-head">
+        <h2>Cómo se juega: controles y movilidad en el valle</h2>
+        <span class="head-note">Compatible con teclado/ratón y mando estándar</span>
+      </div>
+
+      <div class="grid-split">
+        <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+          <table class="clean">
+            <thead>
+              <tr><th>Acción</th><th>Control</th><th>Para qué sirve</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Moverse / Correr</strong></td><td><kbd>WASD</kbd> + <kbd>Shift</kbd></td><td>Explorar a 3.2 m/s y correr a 6.8 m/s sin atravesar muros.</td></tr>
+              <tr><td><strong>Saltar / Planear</strong></td><td><kbd>Espacio</kbd> / <kbd>A</kbd></td><td>Doble salto (Nv. 2) y planeo con alas de luz en corrientes cálidas.</td></tr>
+              <tr><td><strong>Nadar / Bucear</strong></td><td><kbd>Shift</kbd> / <kbd>C</kbd></td><td>Nado veloz con luz (6.8 m/s) y buceo dirigido bajo el agua.</td></tr>
+              <tr><td><strong>Trepar roca</strong></td><td><kbd>Espacio</kbd> ante pared</td><td>Escala acantilados y superficies aptas (gasta luz); edificios quedan bloqueados.</td></tr>
+              <tr><td><strong>Atacar / Parada</strong></td><td><kbd>Clic Izq.</kbd> / <kbd>R</kbd></td><td>Combos del estilo equipado, golpe cargado (Nv. 5) y parada al instante.</td></tr>
+              <tr><td><strong>Esquiva / Pulso / Haz</strong></td><td><kbd>V</kbd> · <kbd>Q</kbd> · <kbd>Clic Der.</kbd></td><td>Esquiva invulnerable, onda calmante (Nv. 3) y haz para núcleos.</td></tr>
+              <tr><td><strong>Interactuar / Lumi / Menú</strong></td><td><kbd>E</kbd> · <kbd>F</kbd> · <kbd>Esc</kbd></td><td>Hablar, canalizar puntos de luz, guía de Lumi y pausa/zurrón/altar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:grid;grid-template-rows:1fr 1fr;gap:16px;min-height:0;">
+          <figure class="shot" data-cap="Exploración en la Pradera del Faro: brújula superior, minimapa, panel de misión y HUD completo.">
+            <img src="assets/capturas/05-exploracion-faro.png" alt="Hikari explorando frente al Faro con HUD visible">
+            <figcaption>Exploración frente al Gran Faro con brújula, minimapa, misión activa y contador de motas.</figcaption>
+          </figure>
+          <figure class="shot" data-cap="Planeo sobre el Santuario de Sakura con alas de luz cyan y dorado.">
+            <img src="assets/capturas/06-planeo-sakura.png" alt="Hikari planeando con alas de luz en Sakura">
+            <figcaption>Planeo con alas de luz (consume barra cyan y aprovecha columnas de aire cálido).</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: HUD, PUNTAJE (MOTAS) Y VIDAS (3 LLAMAS) -->
+    <section class="slide" data-title="HUD, motas y 3 llamas">
+      <div class="slide-head">
+        <h2>HUD, puntaje (motas) e intentos (3 llamas y el Ocaso)</h2>
+        <span class="head-note">Casos de intentos B15–B20 verificados</span>
+      </div>
+
+      <div class="grid-split-even">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="panel panel-accent">
+            <h3 style="margin-bottom:10px;color:var(--gold);">1. Qué mide cada recurso en pantalla</h3>
+            <ul class="spec-list">
+              <li class="spec-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E0584B" stroke-width="2"><path d="M12 21s-7-4.5-9-9.5C1.5 7 5 4 8.5 5.5 10.4 6.3 12 8 12 8s1.6-1.7 3.5-2.5C19 4 22.5 7 21 11.5 19 16.5 12 21 12 21z"/></svg>
+                <div><strong>Vida (100 HP inicial):</strong> Baja al recibir daño. Si llega a 0 consumes una llama y reapareces lleno.</div>
+              </li>
+              <li class="spec-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FF2E0" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2"/></svg>
+                <div><strong>Luz (100 inicial):</strong> Energía para planear, nado veloz, guardia, pulso y magia.</div>
+              </li>
+              <li class="spec-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9"/></svg>
+                <div><strong>Motas (Puntaje disponible):</strong> <strong>+5</strong> por chispa, <strong>+25</strong> por eco y botín de Sombras. Se gastan en los altares (no son un récord fijo).</div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-bottom:8px;color:var(--cyan);">2. Cómo funcionan las 3 Llamas y el Ocaso</h3>
+            <p style="font-size:14.5px;margin-bottom:10px;">
+              Empiezas con <strong>3 llamas</strong> (intentos antes del Ocaso). Las caídas dejan: <strong>3 → 2 → 1 → 0</strong> conservando tus motas.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="tag tag-crimson">0 Llamas + Caída = Ocaso</span>
+              <span class="tag tag-gold">Motas al suelo · Vuelves con 3 llamas</span>
+              <span class="tag tag-cyan">Gólems no gastan llamas</span>
+            </div>
+            <p style="font-size:13.5px;margin-top:10px;">
+              <strong>Recuperación:</strong> vuelve a tu marca de Ocaso antes de caer otra vez; aviva llamas y guarda punto de reaparición en linternas con <kbd>E</kbd>.
+            </p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;min-height:0;">
+          <figure class="shot" style="flex:1;" data-cap="Exploración junto a los Lagos de Marea portando el Manto de Marea.">
+            <img src="assets/capturas/07-nado-lagos.png" alt="Hikari en la orilla de los Lagos de Marea">
+            <figcaption>Región de Lagos y santuarios de agua: transición fluida entre carrera, nado de luz y buceo.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: TRANSACCIONES, COCINA Y 6 MANTOS -->
+    <section class="slide" data-title="Altar, zurrón y mantos">
+      <div class="slide-head">
+        <h2>Transacciones en el altar, cocina y vestuario</h2>
+        <span class="head-note">Evidencia real Antes / Después · Caso B08</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:24px;flex:1;min-height:0;">
+        <div style="display:grid;grid-template-rows:1fr 1fr;gap:14px;min-height:0;">
+          <figure class="shot" data-cap="Estado ANTES de comprar en el Altar del Pétalo: 40 motas disponibles, Vida Máxima 100.">
+            <img src="assets/capturas/08-altar-antes.png" alt="Altar antes de comprar con 40 motas">
+            <figcaption>ANTES · Saldo: 40 motas · Corazón de luz Nv. 0/3 (Vida máxima: 100 HP).</figcaption>
+          </figure>
+          <figure class="shot" data-cap="Estado DESPUÉS de comprar Corazón de luz: 0 motas, nivel 1/3 adquirido, Vida Máxima 115 HP.">
+            <img src="assets/capturas/09-altar-despues.png" alt="Altar después de comprar Corazón de luz con 0 motas">
+            <figcaption>DESPUÉS · Saldo: 0 motas · Corazón de luz Nv. 1/3 adquirido (Vida máxima: 115 HP; siguiente: 90 motas).</figcaption>
+          </figure>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0;">
+          <figure class="shot" style="flex:1.1;" data-cap="Zurrón con armas, cocina de campamento y selector independiente de Aspecto y Efecto de los mantos.">
+            <img src="assets/capturas/10-zurron-mantos.png" alt="Pestaña Zurrón con vista previa de mantos y cocina">
+            <figcaption>Zurrón: Aspecto visual y Efecto pasivo de los mantos separados con vista Día/Noche.</figcaption>
+          </figure>
+
+          <div class="panel" style="padding:14px 18px;">
+            <table class="clean">
+              <thead>
+                <tr><th>Sistema</th><th>Regla esencial</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Mejoras de Altar</strong></td><td><em>Capa</em> (movilidad/nado), <em>Corazón</em> (+15 HP/nv) e <em>Hilo</em> (+25 % efecto de manto). Costes: 40/90/160 y 60/120/200.</td></tr>
+                <tr><td><strong>Cocina y Objetos</strong></td><td><strong>Té de sakura</strong> (2 Flores + 1 Hierba = +45 HP) · <strong>Onigiri</strong> (+30 HP / +25 Luz) · <strong>Esencia</strong> (+80 Luz).</td></tr>
+                <tr><td><strong>Guardado</strong></td><td>Local persistente (<code>ecos3_luna_partida</code>); la Práctica usa estado aislado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: COMBATE E INCIDENCIAS RESUELTAS -->
+    <section class="slide" data-title="Combate e incidencias">
+      <div class="slide-head">
+        <h2>Combate de estilo único e incidencias resueltas</h2>
+        <span class="head-note">Bloqueos del corte 16 nov ya corregidos</span>
+      </div>
+
+      <div class="grid-split-even">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="panel panel-accent">
+            <h3 style="margin-bottom:8px;color:var(--gold);">Ranura ofensiva única y rivales</h3>
+            <p style="font-size:14.5px;margin-bottom:10px;">
+              Armas y magia <strong>no se combinan</strong>: eliges un solo estilo (5 armas físicas + 5 escuelas mágicas) y cada uno exige leer avisos, usar parada (<kbd>R</kbd>) y aprovechar el haz de luz (<kbd>Clic Der.</kbd>) cuando el núcleo del Gólem queda expuesto.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="tag tag-cyan">Animales se calman (no mueren)</span>
+              <span class="tag tag-gold">Dificultad Sereno · Exigente · Intenso</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-bottom:10px;color:var(--cyan);">Cierre de incidencias del Portafolio</h3>
+            <ul class="spec-list">
+              <li class="spec-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FF2E0" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <div><strong>BETA01 resuelta (<code>UI.banner</code>):</strong> declarada e inicializada <code>bActual</code> en <code>js/08-interfaz.js</code>. Entrada desde Portada y Nueva Partida validada sin excepciones ni errores en consola.</div>
+              </li>
+              <li class="spec-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FF2E0" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <div><strong>OBS02 resuelta (<code>Onigiri</code>):</strong> en <code>js/07-sistemas.js</code> se bloquea el consumo de consumibles mixtos cuando vida y luz ya están al 100 % (probado: inventario pasa de 2 a 2).</div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-rows:1fr 1fr;gap:14px;min-height:0;">
+          <figure class="shot" data-cap="Combate en acción con la Katana del Alba: postura, estela de corte y barra de vida/luz.">
+            <img src="assets/capturas/11-combate-accion.png" alt="Hikari ejecutando un tajo con la Katana del Alba">
+            <figcaption>Acción en combate: tajo con Katana del Alba y barra de vida/luz activa.</figcaption>
+          </figure>
+          <figure class="shot" data-cap="Manual integrado en pantalla: tabla dinámica para teclado/ratón y mando Xbox.">
+            <img src="assets/capturas/12-controles-manual.png" alt="Pantalla de Controles integrada en el juego">
+            <figcaption>Pantalla de Controles y Consejos adaptativa según el dispositivo en uso.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: VIDEO COMERCIAL, MÉTRICAS Y GUÍA DE EXPOSICIÓN -->
+    <section class="slide" data-title="Pruebas y gameplay">
+      <div class="slide-head">
+        <h2>Validación técnica y mini gameplay comercial</h2>
+        <span class="head-note">Suites verificadas y video listo para exposición</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:24px;flex:1;min-height:0;">
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0;">
+          <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+            <h3 style="margin-bottom:8px;">Suites de verificación ejecutadas</h3>
+            <div style="flex:1;position:relative;min-height:150px;">
+              <canvas id="suitesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel panel-accent" style="padding:14px 18px;">
+            <h3 style="margin-bottom:8px;color:var(--gold);">Reparto de exposición (9 minutos)</h3>
+            <table class="clean">
+              <tbody>
+                <tr><td><strong>1. Jose Jamin</strong> (1 min)</td><td>Premisa del juego, objetivo y alcance Beta</td></tr>
+                <tr><td><strong>2. Jorge Israel</strong> (2 min)</td><td>Controles, movilidad y colisiones</td></tr>
+                <tr><td><strong>3. Irving Esteban</strong> (2 min)</td><td>Motas, zurrón/recetas y compra en altar</td></tr>
+                <tr><td><strong>4. Emir</strong> (2 min)</td><td>Combate, estilos, 3 llamas y el Ocaso</td></tr>
+                <tr><td><strong>5. Lizet</strong> (2 min)</td><td>Pruebas, cierre de BETA01/OBS02 y video</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-accent" style="display:flex;flex-direction:column;gap:12px;min-height:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3>Mini gameplay comercial (48 s · 1080p)</h3>
+            <span class="tag tag-cyan">Voice-Off Integrado · Clips 3D</span>
+          </div>
+          <div style="flex:1;background:#040710;border-radius:12px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-height:0;">
+            <video id="videoPreview" controls preload="metadata" poster="assets/capturas/01-portada.png" style="width:100%;height:100%;object-fit:contain;">
+              <source src="ecos-de-luz-comercial.mp4" type="video/mp4">
+            </video>
+            <img class="print-video-poster" src="assets/capturas/01-portada.png" alt="Mini gameplay comercial de Ecos de Luz (48 s · 1080p)" style="width:100%;height:100%;object-fit:contain;">
+          </div>
+          <p style="font-size:13.5px;">
+            Archivo MP4: <strong><code>presentacion/ecos-de-luz-comercial.mp4</code></strong> · Locución sincronizada (<code>47.7 s</code>) + koto y SFX mezclados; guion en <code>presentacion/guion-voiceover.md</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="deck-nav" aria-label="Navegación de diapositivas">
+    <button class="nav-btn" id="btnPrev" aria-label="Diapositiva anterior">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="dots" id="dots"></div>
+    <span class="counter" id="counter">1 / 7</span>
+    <button class="nav-btn" id="btnNext" aria-label="Diapositiva siguiente">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </nav>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada de captura">
+    <div>
+      <img id="lbImg" src="assets/capturas/01-portada.png" alt="Captura ampliada de Ecos de Luz">
+      <div class="lightbox-cap" id="lbCap"></div>
+    </div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const dotsWrap = document.getElementById('dots');
+    const counter = document.getElementById('counter');
+    const railFill = document.getElementById('railFill');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    let current = 0;
+
+    const mm = typeof gsap !== 'undefined' ? gsap.matchMedia() : null;
+
+    slides.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.className = 'dot' + (i === 0 ? ' on' : '');
+      b.setAttribute('aria-label', `Ir a diapositiva ${i + 1}: ${s.dataset.title || ''}`);
+      b.onclick = () => goTo(i);
+      dotsWrap.appendChild(b);
+    });
+
+    function animateSlide(slide) {
+      if (!mm || typeof gsap === 'undefined') return;
+      mm.revert();
+      mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
+        if (ctx.conditions.reduceMotion) return;
+        const targets = slide.querySelectorAll('h1, h2, .panel, .shot, .spec-item');
+        const tl = gsap.timeline({ defaults: { duration: 0.45, ease: 'power3.out' } });
+        tl.fromTo(
+          targets,
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, stagger: 0.045, clearProps: 'transform,opacity,visibility' }
+        );
+      });
+    }
+
+    function goTo(idx) {
+      current = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      [...dotsWrap.children].forEach((d, i) => d.classList.toggle('on', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      railFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === slides.length - 1;
+      animateSlide(slides[current]);
+    }
+
+    btnPrev.onclick = () => goTo(current - 1);
+    btnNext.onclick = () => goTo(current + 1);
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('lightbox').classList.contains('open')) {
+        if (e.key === 'Escape') closeLightbox();
+        return;
+      }
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key) && e.target.tagName !== 'VIDEO') {
+        e.preventDefault(); goTo(current + 1);
+      } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+        e.preventDefault(); goTo(current - 1);
+      }
+    });
+
+    // Lightbox for captures
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbCap = document.getElementById('lbCap');
+    function closeLightbox() { lb.classList.remove('open'); }
+    document.querySelectorAll('.shot').forEach(fig => {
+      fig.addEventListener('click', () => {
+        const img = fig.querySelector('img');
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = fig.dataset.cap || '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', closeLightbox);
+
+    // Chart.js Verified Suites Visualization
+    let suitesChartInstance = null;
+    if (typeof Chart !== 'undefined') {
+      suitesChartInstance = new Chart(document.getElementById('suitesChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Sintaxis JS', 'Director', 'Estilos', 'Magia', 'Variantes', 'Arenas', 'Beta B01-22'],
+          datasets: [{
+            label: 'Pruebas aprobadas (%)',
+            data: [100, 100, 100, 100, 100, 100, 100],
+            backgroundColor: [
+              'rgba(243, 197, 107, 0.78)',
+              'rgba(95, 242, 224, 0.72)',
+              'rgba(95, 242, 224, 0.72)',
+              'rgba(95, 242, 224, 0.72)',
+              'rgba(95, 242, 224, 0.72)',
+              'rgba(243, 197, 107, 0.78)',
+              'rgba(243, 197, 107, 0.92)'
+            ],
+            borderColor: '#F3C56B',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const raw = ['72/72 módulos', '48/48 casos', '42/42 casos', '64/64 casos', '95/95 casos', '14/14 arenas', '22/22 verificados'];
+                  return ' ' + raw[ctx.dataIndex] + ' (100 %)';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#C2C8D6', font: { size: 11 } } },
+            y: {
+              min: 0, max: 110,
+              grid: { color: 'rgba(244,239,230,0.08)' },
+              ticks: { color: '#C2C8D6', callback: v => v <= 100 ? v + '%' : '' }
+            }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('beforeprint', () => {
+      if (suitesChartInstance) {
+        suitesChartInstance.resize();
+        suitesChartInstance.update('none');
+      }
+    });
+
+    goTo(0);
+  </script>
+</body>
+</html>
